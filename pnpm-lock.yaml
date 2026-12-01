@@ -34,6 +34,10 @@ importers:
         version: 8.74.0(eslint@10.16.0)(typescript@6.0.3)
 
   apps/web:
+    dependencies:
+      '@utd/core':
+        specifier: workspace:*
+        version: link:../../packages/core
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.2
