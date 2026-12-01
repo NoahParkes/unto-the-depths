@@ -1,0 +1,9 @@
+import { expect, test } from '@playwright/test'
+
+test('home page renders the title, main landmark and heading', async ({ page }) => {
+  await page.goto('/')
+
+  await expect(page).toHaveTitle('Unto the Depths')
+  await expect(page.getByRole('main')).toBeVisible()
+  await expect(page.getByRole('heading', { level: 1, name: 'Unto the Depths' })).toBeVisible()
+})
