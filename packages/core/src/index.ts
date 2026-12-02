@@ -1,5 +1,7 @@
 export * from './grid'
 export * from './ids'
+export * from './ruleset/hostility'
+export * from './ruleset/roomFlags'
 export * from './schema/check'
 export * from './schema/dungeon'
 export * from './schema/feature'
