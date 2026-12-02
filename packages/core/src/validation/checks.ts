@@ -1,5 +1,5 @@
 import type { Dungeon } from '../schema/dungeon'
-import { findDuplicates } from '../util/duplicates'
+import { filterByRepeatedKey, findDuplicates } from '../util/duplicates'
 import { createIssue, type IssuePath, type ValidationIssue } from './issue'
 
 /**
@@ -121,11 +121,7 @@ function collectIds(dungeon: Dungeon): IdEntry[] {
  * @returns One issue for every occurrence of an ID that is used more than once.
  */
 export function checkUniqueIds(dungeon: Dungeon): ValidationIssue[] {
-  const entries = collectIds(dungeon)
-  const repeated = new Set(findDuplicates(entries.map((entry) => entry.id)))
-  return entries
-    .filter((entry) => repeated.has(entry.id))
-    .map((entry) =>
-      createIssue('duplicate-id', `The ID '${entry.id}' is used more than once`, entry.path),
-    )
+  return filterByRepeatedKey(collectIds(dungeon), (entry) => entry.id).map((entry) =>
+    createIssue('duplicate-id', `The ID '${entry.id}' is used more than once`, entry.path),
+  )
 }

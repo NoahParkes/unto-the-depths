@@ -1,27 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDungeonFixture, createPassageFixture, createRoomFixture } from '../testing/fixtures'
+import { codesOf, pathsOf } from '../testing/issues'
 import { checkRoomOrder, checkTableKeys, checkUniqueIds } from './checks'
-import type { ValidationIssue } from './issue'
-
-/**
- * Extracts the codes from a list of issues, for concise assertions.
- *
- * @param issues The issues to read.
- * @returns The code of each issue, in order.
- */
-function codesOf(issues: readonly ValidationIssue[]): string[] {
-  return issues.map((issue) => issue.code)
-}
-
-/**
- * Extracts the paths from a list of issues, for concise assertions.
- *
- * @param issues The issues to read.
- * @returns The path of each issue, in order.
- */
-function pathsOf(issues: readonly ValidationIssue[]): unknown[] {
-  return issues.map((issue) => issue.path)
-}
 
 describe('checkRoomOrder', () => {
   it('reports nothing for a valid room order', () => {
