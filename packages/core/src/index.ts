@@ -1,3 +1,6 @@
+export * from './commands/context'
+export * from './commands/createDungeon'
+export * from './factories'
 export * from './grid'
 export * from './ids'
 export * from './ruleset/hostility'

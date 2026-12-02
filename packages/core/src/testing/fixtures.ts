@@ -3,9 +3,10 @@ import type { Dungeon } from '../schema/dungeon'
 import type { Passageway } from '../schema/passageway'
 import type { Room } from '../schema/room'
 import { CURRENT_SCHEMA_VERSION } from '../schema/version'
+import { createBlankOverview, createBlankRoom } from '../factories'
 
 /**
- * Builds an unlit room with no features.
+ * Builds an unlit room with no features, which differs from a real blank room, which is lit.
  *
  * @param id The room's ID.
  * @param cell The room's position on the grid.
@@ -13,7 +14,7 @@ import { CURRENT_SCHEMA_VERSION } from '../schema/version'
  * @returns A room fixture.
  */
 export function createRoomFixture(id: string, cell: Cell, overrides: Partial<Room> = {}): Room {
-  return { id, title: '', description: '', dark: true, cell, features: [], ...overrides }
+  return { ...createBlankRoom(id, cell), dark: true, ...overrides }
 }
 
 /**
@@ -45,7 +46,7 @@ export function createDungeonFixture(): Dungeon {
     id: 'd1',
     title: 'Fixture Dungeon',
     hostilityTier: 0,
-    overview: { premise: '', adapting: '', specialRules: [] },
+    overview: createBlankOverview(),
     roomOrder: ['r1', 'r2'],
     rooms: {
       r1: createRoomFixture('r1', { col: 0, row: 0 }),

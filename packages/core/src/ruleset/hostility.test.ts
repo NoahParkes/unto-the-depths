@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { isFirstDay, resolveCheckTarget, targetNumberForTier } from './hostility'
+import {
+  assertHostilityTier,
+  isFirstDay,
+  resolveCheckTarget,
+  targetNumberForTier,
+} from './hostility'
 
 describe('targetNumberForTier', () => {
   it('starts at 10 and rises by 2 per tier up to 20', () => {
@@ -25,5 +30,16 @@ describe('resolveCheckTarget', () => {
     expect(resolveCheckTarget({ ability: 'MIGHT', target: 16, tags: [] }, 0)).toBe(16)
     expect(resolveCheckTarget({ ability: 'MIGHT', tags: [] }, 0)).toBe(10)
     expect(resolveCheckTarget({ ability: 'MIGHT', tags: [] }, 3)).toBe(16)
+  })
+})
+
+describe('assertHostilityTier', () => {
+  it('accepts every valid tier and rejects anything else', () => {
+    for (const tier of [0, 1, 2, 3, 4, 5]) {
+      expect(() => assertHostilityTier(tier)).not.toThrow()
+    }
+    for (const tier of [-1, 6, 0.5, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(() => assertHostilityTier(tier)).toThrow(RangeError)
+    }
   })
 })

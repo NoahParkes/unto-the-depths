@@ -17,6 +17,20 @@ export const TARGET_NUMBER_STEP = 2
 export const FIRST_DAY_TIER = 0
 
 /**
+ * Throws unless the value is a valid hostility tier.
+ *
+ * @param tier The value to check.
+ * @throws {RangeError} If the tier is not an integer within the valid range.
+ */
+export function assertHostilityTier(tier: number): void {
+  if (!Number.isInteger(tier) || tier < MIN_HOSTILITY_TIER || tier > MAX_HOSTILITY_TIER) {
+    throw new RangeError(
+      `Hostility tier must be an integer from ${MIN_HOSTILITY_TIER} to ${MAX_HOSTILITY_TIER}, received ${tier}`,
+    )
+  }
+}
+
+/**
  * Returns the default target number for checks in a dungeon of the given hostility tier.
  *
  * @param tier The hostility tier, an integer from 0 to 5.
@@ -24,11 +38,7 @@ export const FIRST_DAY_TIER = 0
  * @throws {RangeError} If the tier is not an integer within the valid range.
  */
 export function targetNumberForTier(tier: number): number {
-  if (!Number.isInteger(tier) || tier < MIN_HOSTILITY_TIER || tier > MAX_HOSTILITY_TIER) {
-    throw new RangeError(
-      `Hostility tier must be an integer from ${MIN_HOSTILITY_TIER} to ${MAX_HOSTILITY_TIER}, received ${tier}`,
-    )
-  }
+  assertHostilityTier(tier)
   return BASE_TARGET_NUMBER + tier * TARGET_NUMBER_STEP
 }
 
