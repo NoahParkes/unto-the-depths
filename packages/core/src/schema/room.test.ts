@@ -7,7 +7,16 @@ const ROOM: Room = {
   description: 'The entrance pipe leads north to a square chamber.',
   dark: true,
   cell: { col: 0, row: 0 },
-  features: [{ id: 'f1', kind: 'detail', title: 'Ladder', text: 'An iron ladder.', parts: [], trapped: false }],
+  features: [
+    {
+      id: 'f1',
+      kind: 'detail',
+      title: 'Ladder',
+      text: 'An iron ladder.',
+      parts: [],
+      trapped: false,
+    },
+  ],
 }
 
 describe('RoomSchema', () => {
@@ -31,9 +40,9 @@ describe('RoomSchema', () => {
   it('rejects wrongly typed fields, invalid cells, invalid features and unknown fields', () => {
     expect(RoomSchema.safeParse({ ...ROOM, dark: 'yes' }).success).toBe(false)
     expect(RoomSchema.safeParse({ ...ROOM, cell: { col: 0.5, row: 0 } }).success).toBe(false)
-    expect(RoomSchema.safeParse({ ...ROOM, features: [{ id: 'f1', kind: 'riddle' }] }).success).toBe(
-      false,
-    )
+    expect(
+      RoomSchema.safeParse({ ...ROOM, features: [{ id: 'f1', kind: 'riddle' }] }).success,
+    ).toBe(false)
     expect(RoomSchema.safeParse({ ...ROOM, number: 3 }).success).toBe(false)
   })
 })
