@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankOverview, createBlankRoom } from './factories'
+import { createBlankOverview, createBlankPassageway, createBlankRoom } from './factories'
 
 describe('createBlankRoom', () => {
   it('builds an empty lit room at the given cell', () => {
@@ -19,5 +19,17 @@ describe('createBlankOverview', () => {
     const first = createBlankOverview()
     expect(first).toEqual({ premise: '', adapting: '', specialRules: [] })
     expect(createBlankOverview()).not.toBe(first)
+  })
+})
+
+describe('createBlankPassageway', () => {
+  it('joins the two rooms in the order given, with empty signs', () => {
+    expect(createBlankPassageway('p1', 'a', 'b')).toEqual({
+      id: 'p1',
+      ends: [
+        { roomId: 'a', sign: { text: '', hints: [] } },
+        { roomId: 'b', sign: { text: '', hints: [] } },
+      ],
+    })
   })
 })

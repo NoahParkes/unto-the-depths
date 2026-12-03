@@ -1,5 +1,6 @@
 import type { Cell } from './grid'
 import type { Overview } from './schema/dungeon'
+import type { Passageway } from './schema/passageway'
 import type { Id } from './schema/primitives'
 import type { Room } from './schema/room'
 
@@ -21,4 +22,22 @@ export function createBlankRoom(id: Id, cell: Cell): Room {
  */
 export function createBlankOverview(): Overview {
   return { premise: '', adapting: '', specialRules: [] }
+}
+
+/**
+ * Creates a passageway between two rooms, with an empty sign at each end.
+ *
+ * @param id The new passageway's ID.
+ * @param roomA The room at the first end.
+ * @param roomB The room at the second end.
+ * @returns A new passageway.
+ */
+export function createBlankPassageway(id: Id, roomA: Id, roomB: Id): Passageway {
+  return {
+    id,
+    ends: [
+      { roomId: roomA, sign: { text: '', hints: [] } },
+      { roomId: roomB, sign: { text: '', hints: [] } },
+    ],
+  }
 }

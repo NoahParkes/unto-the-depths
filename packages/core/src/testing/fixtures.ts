@@ -3,7 +3,7 @@ import type { Dungeon } from '../schema/dungeon'
 import type { Passageway } from '../schema/passageway'
 import type { Room } from '../schema/room'
 import { CURRENT_SCHEMA_VERSION } from '../schema/version'
-import { createBlankOverview, createBlankRoom } from '../factories'
+import { createBlankOverview, createBlankPassageway, createBlankRoom } from '../factories'
 
 /**
  * Builds an unlit room with no features, which differs from a real blank room, which is lit.
@@ -26,13 +26,7 @@ export function createRoomFixture(id: string, cell: Cell, overrides: Partial<Roo
  * @returns A passageway fixture.
  */
 export function createPassageFixture(id: string, roomA: string, roomB: string): Passageway {
-  return {
-    id,
-    ends: [
-      { roomId: roomA, sign: { text: '', hints: [] } },
-      { roomId: roomB, sign: { text: '', hints: [] } },
-    ],
-  }
+  return createBlankPassageway(id, roomA, roomB)
 }
 
 /**
