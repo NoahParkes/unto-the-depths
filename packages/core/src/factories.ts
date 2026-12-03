@@ -1,6 +1,7 @@
 import type { Cell } from './grid'
 import type { Overview } from './schema/dungeon'
 import type { Feature, FeatureKind } from './schema/feature'
+import type { PartKind, Part } from './schema/part'
 import type { Passageway } from './schema/passageway'
 import type { Id } from './schema/primitives'
 import type { Room } from './schema/room'
@@ -59,5 +60,28 @@ export function createBlankFeature(id: Id, kind: FeatureKind): Feature {
       return { ...base, kind, hidden: 1 }
     case 'detail':
       return { ...base, kind, trapped: false }
+  }
+}
+
+/**
+ * Creates an empty part of a given kind, with starting values that make it valid.
+ * A check needs an ability, so a new one starts with the first ability for the author to change.
+ *
+ * @param id The new part's ID.
+ * @param kind The kind of part to create.
+ * @returns A new part with no text.
+ */
+export function createBlankPart(id: Id, kind: PartKind): Part {
+  switch (kind) {
+    case 'note':
+      return { id, kind, text: '' }
+    case 'check':
+      return { id, kind, check: { ability: 'MIGHT', tags: [] } }
+    case 'trigger':
+    case 'effect':
+    case 'disarm':
+      return { id, kind, text: '' }
+    case 'item':
+      return { id, kind, name: '' }
   }
 }

@@ -104,3 +104,11 @@ export type Part = z.infer<typeof PartSchema>
  * The kinds of part that exist.
  */
 export type PartKind = Part['kind']
+
+/**
+ * Every kind of part, in the order they are offered when adding one.
+ * Derived from the schema, so it cannot drift from it.
+ */
+export const PART_KINDS: readonly PartKind[] = PartSchema.options.map(
+  (option) => option.shape.kind.value,
+)

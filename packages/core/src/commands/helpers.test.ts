@@ -1,12 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankFeature, createBlankPassageway, createBlankRoom } from '../factories'
+import {
+  createBlankFeature,
+  createBlankPart,
+  createBlankPassageway,
+  createBlankRoom,
+} from '../factories'
 import {
   createDungeonFixture,
+  createFeatureDungeonFixture,
   createLooseRoomDungeonFixture,
   createRowDungeonFixture,
 } from '../testing/fixtures'
 import { deepFreeze } from '../testing/freeze'
 import {
+  withFeatureParts,
   withoutPassageway,
   withoutRoom,
   withPassageway,
@@ -129,5 +136,29 @@ describe('withRoomFeatures', () => {
   it('throws for a room that does not exist', () => {
     const dungeon = deepFreeze(createRowDungeonFixture(2))
     expect(() => withRoomFeatures(dungeon, 'ghost', (features) => features)).toThrow(RangeError)
+  })
+})
+
+describe('withFeatureParts', () => {
+  it('replaces the part list of one feature, sharing everything else', () => {
+    const dungeon = deepFreeze(createFeatureDungeonFixture())
+    const part = createBlankPart('px', 'note')
+
+    const result = withFeatureParts(dungeon, 'r1', 'fc', (parts) => [...parts, part])
+
+    expect(result.rooms['r1']?.features[2]?.parts).toEqual([part])
+    expect(result.rooms['r1']?.features[0]).toBe(dungeon.rooms['r1']?.features[0])
+    expect(result.rooms['r2']).toBe(dungeon.rooms['r2'])
+  })
+
+  it('returns the very same dungeon when the update returns the list it was given', () => {
+    const dungeon = deepFreeze(createFeatureDungeonFixture())
+    expect(withFeatureParts(dungeon, 'r1', 'fa', (parts) => parts)).toBe(dungeon)
+  })
+
+  it('throws for an unknown room or feature', () => {
+    const dungeon = deepFreeze(createFeatureDungeonFixture())
+    expect(() => withFeatureParts(dungeon, 'ghost', 'fa', (parts) => parts)).toThrow(RangeError)
+    expect(() => withFeatureParts(dungeon, 'r1', 'ghost', (parts) => parts)).toThrow(RangeError)
   })
 })

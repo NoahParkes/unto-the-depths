@@ -5,6 +5,8 @@ import type { Id } from '../schema/primitives'
 import { omitKeys } from '../util/records'
 import { findPassagesOfRoom, requireRoom } from '../queries/rooms'
 import type { Feature } from '../schema/feature'
+import type { Part } from '../schema/part'
+import { updateById } from '../util/collections'
 
 /**
  * Returns a copy of the dungeon with a room added, numbered last. Everything else is shared
@@ -119,4 +121,35 @@ export function withRoomFeatures(
     const features = update(room.features)
     return features === room.features ? room : { ...room, features }
   })
+}
+
+/**
+ * Returns a copy of the dungeon with one feature's part list replaced by the result of an update
+ * function. Everything else is shared with the original, and the original is not modified. When the
+ * function returns the list it was given, the original dungeon is returned as it is.
+ *
+ * @param dungeon The dungeon to change.
+ * @param roomId The room the feature is in.
+ * @param featureId The feature whose parts to update.
+ * @param update Produces the new part list from the current one. It must not modify the list.
+ * @returns The updated dungeon.
+ * @throws {RangeError} If the room or feature does not exist.
+ */
+export function withFeatureParts(
+  dungeon: Dungeon,
+  roomId: Id,
+  featureId: Id,
+  update: (parts: Part[]) => Part[],
+): Dungeon {
+  return withRoomFeatures(dungeon, roomId, (features) =>
+    updateById(
+      features,
+      featureId,
+      (feature) => {
+        const parts = update(feature.parts)
+        return parts === feature.parts ? feature : { ...feature, parts }
+      },
+      'feature',
+    ),
+  )
 }

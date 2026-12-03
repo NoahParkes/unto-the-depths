@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 import {
   createBlankFeature,
   createBlankOverview,
+  createBlankPart,
   createBlankPassageway,
   createBlankRoom,
 } from './factories'
 import { FEATURE_KINDS, FeatureSchema } from './schema/feature'
+import { PART_KINDS, PartSchema } from './schema/part'
 
 describe('createBlankRoom', () => {
   it('builds an empty lit room at the given cell', () => {
@@ -58,6 +60,29 @@ describe('createBlankFeature', () => {
   it('returns a new parts list each time', () => {
     expect(createBlankFeature('a', 'detail').parts).not.toBe(
       createBlankFeature('b', 'detail').parts,
+    )
+  })
+})
+
+describe('createBlankPart', () => {
+  it('builds a valid blank part of every kind', () => {
+    for (const kind of PART_KINDS) {
+      const part = createBlankPart('p1', kind)
+      expect(part).toMatchObject({ id: 'p1', kind })
+      expect(PartSchema.safeParse(part).success).toBe(true)
+    }
+  })
+
+  it('starts checks with an ability and items with an empty name', () => {
+    expect(createBlankPart('p', 'check')).toMatchObject({ check: { ability: 'MIGHT', tags: [] } })
+    expect(createBlankPart('p', 'item')).toMatchObject({ name: '' })
+  })
+
+  it('returns new nested objects each time', () => {
+    const first = createBlankPart('a', 'check')
+    const second = createBlankPart('b', 'check')
+    expect(first.kind === 'check' && second.kind === 'check' && first.check !== second.check).toBe(
+      true,
     )
   })
 })

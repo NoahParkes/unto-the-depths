@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { Check } from './check'
-import { PartSchema, type Part, type PartKind } from './part'
+import { PART_KINDS, PartSchema, type Part, type PartKind } from './part'
 
 const CHECK: Check = { ability: 'AGILITY', skill: 'ACROBATICS', target: 14, tags: ['SLOW'] }
 
@@ -41,5 +41,11 @@ describe('PartSchema', () => {
     expect(PartSchema.safeParse({ ...EXAMPLES.note, check: CHECK }).success).toBe(false)
     expect(PartSchema.safeParse({ ...EXAMPLES.item, value: -1 }).success).toBe(false)
     expect(PartSchema.safeParse({ ...EXAMPLES.item, value: 2.5 }).success).toBe(false)
+  })
+})
+
+describe('PART_KINDS', () => {
+  it('lists every kind once, in the order they are offered', () => {
+    expect(PART_KINDS).toEqual(['note', 'check', 'trigger', 'effect', 'disarm', 'item'])
   })
 })
