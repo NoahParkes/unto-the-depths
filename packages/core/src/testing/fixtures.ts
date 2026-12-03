@@ -88,3 +88,63 @@ export function createLooseRoomDungeonFixture(): Dungeon {
     rooms: { ...dungeon.rooms, r3: createRoomFixture('r3', { col: 5, row: 5 }) },
   }
 }
+
+/**
+ * Builds a valid two-room dungeon whose first room, `r1`, holds three features: a detail `fa` with
+ * three parts, a room trap `fb` with two parts and an encounter `fc` with none. A new object is
+ * returned on every call.
+ *
+ * @returns A dungeon fixture. Parts are `pa1` to `pa3` and `pb1` to `pb2`.
+ */
+export function createFeatureDungeonFixture(): Dungeon {
+  const dungeon = createRowDungeonFixture(2)
+  dungeon.rooms['r1'] = createRoomFixture(
+    'r1',
+    { col: 0, row: 0 },
+    {
+      features: [
+        {
+          id: 'fa',
+          kind: 'detail',
+          title: 'Chest',
+          text: 'A chest.',
+          trapped: false,
+          parts: [
+            { id: 'pa1', kind: 'note', text: 'Locked.' },
+            { id: 'pa2', kind: 'item', name: 'torch', text: 'd6', value: 1 },
+            {
+              id: 'pa3',
+              kind: 'check',
+              check: { ability: 'AGILITY', skill: 'STEALTH', target: 14, tags: [] },
+            },
+          ],
+        },
+        {
+          id: 'fb',
+          kind: 'roomTrap',
+          title: 'Boiler',
+          text: 'It rattles.',
+          hidden: 2,
+          parts: [
+            {
+              id: 'pb1',
+              kind: 'trigger',
+              text: 'Steam fills the room.',
+              check: { ability: 'AGILITY', skill: 'ACROBATICS', tags: [] },
+            },
+            { id: 'pb2', kind: 'effect', text: 'Take 1d4 damage.' },
+          ],
+        },
+        {
+          id: 'fc',
+          kind: 'encounter',
+          title: 'Crocodiles',
+          text: 'Lounging in the dark.',
+          creatures: [{ name: 'Sickly Crocodile', count: 2 }],
+          parts: [],
+        },
+      ],
+    },
+  )
+  return dungeon
+}

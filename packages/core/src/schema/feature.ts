@@ -87,3 +87,11 @@ export type Feature = z.infer<typeof FeatureSchema>
  * The kinds of feature that exist.
  */
 export type FeatureKind = Feature['kind']
+
+/**
+ * Every kind of feature, in the order they are offered when adding one.
+ * Derived from the schema, so it cannot drift from it.
+ */
+export const FEATURE_KINDS: readonly FeatureKind[] = FeatureSchema.options.map(
+  (option) => option.shape.kind.value,
+)

@@ -1,5 +1,6 @@
 import type { Cell } from './grid'
 import type { Overview } from './schema/dungeon'
+import type { Feature, FeatureKind } from './schema/feature'
 import type { Passageway } from './schema/passageway'
 import type { Id } from './schema/primitives'
 import type { Room } from './schema/room'
@@ -39,5 +40,24 @@ export function createBlankPassageway(id: Id, roomA: Id, roomB: Id): Passageway 
       { roomId: roomA, sign: { text: '', hints: [] } },
       { roomId: roomB, sign: { text: '', hints: [] } },
     ],
+  }
+}
+
+/**
+ * Creates an empty feature of a given kind, with starting values that make it valid.
+ *
+ * @param id The new feature's ID.
+ * @param kind The kind of feature to create.
+ * @returns A new feature with no text and no parts.
+ */
+export function createBlankFeature(id: Id, kind: FeatureKind): Feature {
+  const base = { id, title: '', text: '', parts: [] }
+  switch (kind) {
+    case 'encounter':
+      return { ...base, kind, creatures: [] }
+    case 'roomTrap':
+      return { ...base, kind, hidden: 1 }
+    case 'detail':
+      return { ...base, kind, trapped: false }
   }
 }

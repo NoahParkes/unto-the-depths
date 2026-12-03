@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { FeatureSchema, type Feature, type FeatureKind } from './feature'
+import { FEATURE_KINDS, FeatureSchema, type Feature, type FeatureKind } from './feature'
+import { validateDungeon } from '../validation/validate'
+import { createFeatureDungeonFixture } from '../testing/fixtures'
 
 /**
  * One valid example of every feature kind. Typed as a Record so that adding a new kind
@@ -62,5 +64,19 @@ describe('FeatureSchema', () => {
   it('rejects a feature that contains an invalid part', () => {
     const parts = [{ id: 'p1', kind: 'riddle' }]
     expect(FeatureSchema.safeParse({ ...EXAMPLES.detail, parts }).success).toBe(false)
+  })
+})
+
+describe('FEATURE_KINDS', () => {
+  it('lists every kind once, in the order they are offered', () => {
+    expect(FEATURE_KINDS).toEqual(['encounter', 'roomTrap', 'detail'])
+  })
+})
+
+describe('createFeatureDungeonFixture', () => {
+  it('builds a valid dungeon whose first room has three features', () => {
+    const dungeon = createFeatureDungeonFixture()
+    expect(dungeon.rooms['r1']?.features.map((feature) => feature.id)).toEqual(['fa', 'fb', 'fc'])
+    expect(validateDungeon(dungeon)).toEqual({ ok: true, dungeon, warnings: [] })
   })
 })

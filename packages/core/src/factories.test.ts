@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest'
-import { createBlankOverview, createBlankPassageway, createBlankRoom } from './factories'
+import {
+  createBlankFeature,
+  createBlankOverview,
+  createBlankPassageway,
+  createBlankRoom,
+} from './factories'
+import { FEATURE_KINDS, FeatureSchema } from './schema/feature'
 
 describe('createBlankRoom', () => {
   it('builds an empty lit room at the given cell', () => {
@@ -31,5 +37,27 @@ describe('createBlankPassageway', () => {
         { roomId: 'b', sign: { text: '', hints: [] } },
       ],
     })
+  })
+})
+
+describe('createBlankFeature', () => {
+  it('builds a valid blank feature of every kind', () => {
+    for (const kind of FEATURE_KINDS) {
+      const feature = createBlankFeature('f1', kind)
+      expect(feature).toMatchObject({ id: 'f1', kind, title: '', text: '', parts: [] })
+      expect(FeatureSchema.safeParse(feature).success).toBe(true)
+    }
+  })
+
+  it('gives each kind its own starting values', () => {
+    expect(createBlankFeature('f', 'encounter')).toMatchObject({ creatures: [] })
+    expect(createBlankFeature('f', 'roomTrap')).toMatchObject({ hidden: 1 })
+    expect(createBlankFeature('f', 'detail')).toMatchObject({ trapped: false })
+  })
+
+  it('returns a new parts list each time', () => {
+    expect(createBlankFeature('a', 'detail').parts).not.toBe(
+      createBlankFeature('b', 'detail').parts,
+    )
   })
 })

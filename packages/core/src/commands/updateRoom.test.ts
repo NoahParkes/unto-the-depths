@@ -53,4 +53,8 @@ describe('updateRoom', () => {
     expect(() => updateRoom(createStart(), 'ghost', { title: 'x' })).toThrow(RangeError)
     expect(() => updateRoom(createStart(), 'constructor', { title: 'x' })).toThrow(RangeError)
   })
+
+  it('throws when the patch would make the room invalid', () => {
+    expect(() => updateRoom(createStart(), 'r1', { title: null } as never)).toThrow(RangeError)
+  })
 })

@@ -31,9 +31,19 @@ export function omitKeys<T>(record: Record<string, T>, keys: readonly string[]):
 export type Patch<T, K extends keyof T = keyof T> = { [P in K]?: T[P] | undefined }
 
 /**
+ * Like {@link Patch}, but a field may also be null, which removes it from the object.
+ * Removing a field only keeps an object valid when the field is optional, so callers check the result.
+ */
+export type ClearablePatch<T, K extends keyof T = keyof T> = { [P in K]?: T[P] | null | undefined }
+
+/**
  * Applies a partial update to an object, touching only the listed fields. Fields that are not listed
- * are ignored even if the patch contains them, and a field whose value is undefined or already equal
- * is skipped. When nothing changes, the original object is returned as it is.
+ * are ignored even if the patch contains them. A field whose value is undefined or already equal
+ * (compared with ===) is skipped, and a field whose value is null is removed. When nothing changes,
+ * the original object is returned as it is.
+ *
+ * The patch is excluded from type inference so the allowed fields are taken from `keys` alone, which
+ * lets a patch carry extra fields that are then ignored.
  *
  * @param target The object to update. It is not modified.
  * @param patch The new values.
@@ -42,13 +52,30 @@ export type Patch<T, K extends keyof T = keyof T> = { [P in K]?: T[P] | undefine
  */
 export function applyPatch<T extends object, K extends keyof T>(
   target: T,
-  patch: Patch<T, K>,
+  patch: NoInfer<ClearablePatch<T, K>>,
   keys: readonly K[],
 ): T {
-  const changes: Partial<T> = {}
+  const source: ClearablePatch<T, K> = patch
+  const changes = new Map<string, unknown>()
+  const removals = new Set<string>()
+
   for (const key of keys) {
-    const value = patch[key] as T[K] | undefined
-    if (value !== undefined && value !== target[key]) changes[key] = value
+    const name = String(key)
+    const value = source[key]
+    if (value === undefined) continue
+    if (value === null) {
+      if (Object.hasOwn(target, name)) removals.add(name)
+    } else if (value !== target[key]) {
+      changes.set(name, value)
+    }
   }
-  return Object.keys(changes).length === 0 ? target : { ...target, ...changes }
+
+  if (changes.size === 0 && removals.size === 0) return target
+
+  const result: Record<string, unknown> = Object.fromEntries(
+    Object.entries(target).filter(([name]) => !removals.has(name)),
+  )
+  for (const [name, value] of changes) result[name] = value
+  // The result has the target's fields apart from the changes, which callers confirm with a schema check.
+  return result as unknown as T
 }

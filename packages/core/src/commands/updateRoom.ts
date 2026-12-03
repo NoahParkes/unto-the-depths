@@ -1,7 +1,8 @@
 import type { Dungeon } from '../schema/dungeon'
 import type { Id } from '../schema/primitives'
-import type { Room } from '../schema/room'
+import { RoomSchema, type Room } from '../schema/room'
 import { applyPatch, type Patch } from '../util/records'
+import { assertSchema } from '../validation/assertSchema'
 import { withUpdatedRoom } from './helpers'
 
 /**
@@ -25,5 +26,9 @@ export type RoomPatch = Patch<Room, (typeof ROOM_EDITABLE_FIELDS)[number]>
  * @throws {RangeError} If there is no room with the given ID.
  */
 export function updateRoom(dungeon: Dungeon, roomId: Id, patch: RoomPatch): Dungeon {
-  return withUpdatedRoom(dungeon, roomId, (room) => applyPatch(room, patch, ROOM_EDITABLE_FIELDS))
+  return withUpdatedRoom(dungeon, roomId, (room) => {
+    const updated = applyPatch(room, patch, ROOM_EDITABLE_FIELDS)
+    if (updated !== room) assertSchema(RoomSchema, updated, 'room')
+    return updated
+  })
 }

@@ -50,4 +50,24 @@ describe('applyPatch', () => {
     const unchanged = { name: 'a', id: 'hacked' }
     expect(applyPatch(target, unchanged, ['name'])).toBe(target)
   })
+
+  it('removes a field when its value is null, and does nothing when the field is already absent', () => {
+    interface Sample {
+      name: string
+      note?: string
+    }
+    const withNote: Sample = deepFreeze({ name: 'a', note: 'x' })
+    const cleared = applyPatch(withNote, { note: null }, ['note'])
+    expect(cleared).toEqual({ name: 'a' })
+    expect(Object.hasOwn(cleared, 'note')).toBe(false)
+
+    const withoutNote: Sample = { name: 'a' }
+    expect(applyPatch(withoutNote, { note: null }, ['note'])).toBe(withoutNote)
+  })
+
+  it('ignores null for fields that are not listed', () => {
+    const target = { name: 'a', note: 'x' }
+    const untyped = { name: 'a', note: null }
+    expect(applyPatch(target, untyped, ['name'])).toBe(target)
+  })
 })
