@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest'
-import { createDungeonFixture } from '../testing/fixtures'
+import { createDungeonFixture, createRowDungeonFixture } from '../testing/fixtures'
 import {
   findPassageBetween,
+  findPassagesOfRoom,
   findRoomAtCell,
   getEntranceId,
   getRoomIdAtNumber,
   getRoomNumber,
+  requirePassageway,
   requireRoom,
 } from './rooms'
 
@@ -72,5 +74,30 @@ describe('getRoomIdAtNumber', () => {
     for (const roomNumber of [0, 3, -1, 1.5, Number.NaN]) {
       expect(() => getRoomIdAtNumber(createDungeonFixture(), roomNumber)).toThrow(RangeError)
     }
+  })
+})
+
+describe('requirePassageway', () => {
+  it('returns the passageway with the given ID', () => {
+    const dungeon = createDungeonFixture()
+    expect(requirePassageway(dungeon, 'p1')).toBe(dungeon.passageways['p1'])
+  })
+
+  it('throws for an unknown ID, including names inherited from Object', () => {
+    expect(() => requirePassageway(createDungeonFixture(), 'ghost')).toThrow(RangeError)
+    expect(() => requirePassageway(createDungeonFixture(), 'constructor')).toThrow(RangeError)
+  })
+})
+
+describe('findPassagesOfRoom', () => {
+  it('returns every passageway attached to the room, in table order', () => {
+    const dungeon = createRowDungeonFixture(3)
+    expect(findPassagesOfRoom(dungeon, 'r2').map((passage) => passage.id)).toEqual(['p1', 'p2'])
+    expect(findPassagesOfRoom(dungeon, 'r1').map((passage) => passage.id)).toEqual(['p1'])
+  })
+
+  it('returns an empty list for a room with no passageways and for an unknown room', () => {
+    expect(findPassagesOfRoom(createRowDungeonFixture(1), 'r1')).toEqual([])
+    expect(findPassagesOfRoom(createDungeonFixture(), 'ghost')).toEqual([])
   })
 })

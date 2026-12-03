@@ -1,8 +1,12 @@
 import { describe, expect, it } from 'vitest'
 import { createBlankPassageway, createBlankRoom } from '../factories'
-import { createDungeonFixture } from '../testing/fixtures'
+import {
+  createDungeonFixture,
+  createLooseRoomDungeonFixture,
+  createRowDungeonFixture,
+} from '../testing/fixtures'
 import { deepFreeze } from '../testing/freeze'
-import { withPassageway, withRoom, withRoomOrder } from './helpers'
+import { withoutPassageway, withoutRoom, withPassageway, withRoom, withRoomOrder } from './helpers'
 
 describe('withRoom', () => {
   it('adds the room to the table and the end of the room order, sharing everything else', () => {
@@ -39,5 +43,36 @@ describe('withRoomOrder', () => {
     expect(result.roomOrder).toEqual(['r2', 'r1'])
     expect(result.rooms).toBe(dungeon.rooms)
     expect(result.passageways).toBe(dungeon.passageways)
+  })
+})
+
+describe('withoutRoom', () => {
+  it('removes the room and its passageways and closes the gap in the numbering, sharing the rest', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(4))
+
+    const result = withoutRoom(dungeon, 'r2')
+
+    expect(result.roomOrder).toEqual(['r1', 'r3', 'r4'])
+    expect(Object.keys(result.rooms)).toEqual(['r1', 'r3', 'r4'])
+    expect(Object.keys(result.passageways)).toEqual(['p3'])
+    expect(result.rooms['r1']).toBe(dungeon.rooms['r1'])
+    expect(result.passageways['p3']).toBe(dungeon.passageways['p3'])
+  })
+
+  it('shares the whole passageways table when the room has none', () => {
+    const dungeon = deepFreeze(createLooseRoomDungeonFixture())
+    expect(withoutRoom(dungeon, 'r3').passageways).toBe(dungeon.passageways)
+  })
+})
+
+describe('withoutPassageway', () => {
+  it('removes only that passageway, sharing the rooms and the room order', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(3))
+
+    const result = withoutPassageway(dungeon, 'p1')
+
+    expect(Object.keys(result.passageways)).toEqual(['p2'])
+    expect(result.rooms).toBe(dungeon.rooms)
+    expect(result.roomOrder).toBe(dungeon.roomOrder)
   })
 })

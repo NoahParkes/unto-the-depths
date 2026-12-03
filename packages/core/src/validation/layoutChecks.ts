@@ -1,4 +1,5 @@
 import { cellKey, directionBetween } from '../grid'
+import { findUnreachableRoomIds } from '../queries/graph'
 import type { Dungeon } from '../schema/dungeon'
 import { filterByRepeatedKey } from '../util/duplicates'
 import { getOwn } from '../util/records'
@@ -87,18 +88,6 @@ export function checkRoomOverlap(dungeon: Dungeon): ValidationIssue[] {
 }
 
 /**
- * Records that two rooms are joined, in both directions.
- *
- * @param neighbours The table of neighbours to update.
- * @param roomA One room's ID.
- * @param roomB The other room's ID.
- */
-function addNeighbours(neighbours: Map<string, string[]>, roomA: string, roomB: string): void {
-  neighbours.set(roomA, [...(neighbours.get(roomA) ?? []), roomB])
-  neighbours.set(roomB, [...(neighbours.get(roomB) ?? []), roomA])
-}
-
-/**
  * Checks that every room can be reached from the entrance by following passageways.
  * This is only a warning, because a work-in-progress dungeon may legitimately have loose rooms.
  * The check is skipped when the entrance does not exist, since the room order check reports that.
@@ -106,34 +95,18 @@ function addNeighbours(neighbours: Map<string, string[]>, roomA: string, roomB: 
  * @param dungeon The dungeon to check.
  * @returns One warning for each room with no route from the entrance.
  */
+/**
+ * Checks that every room can be reached from the entrance by following passageways.
+ * This is only a warning, because a work-in-progress dungeon may legitimately have loose rooms.
+ *
+ * @param dungeon The dungeon to check.
+ * @returns One warning for each room with no route from the entrance.
+ */
 export function checkReachability(dungeon: Dungeon): ValidationIssue[] {
-  const entrance = dungeon.roomOrder[0]
-  if (entrance === undefined || getOwn(dungeon.rooms, entrance) === undefined) return []
-
-  const neighbours = new Map<string, string[]>()
-  for (const passage of Object.values(dungeon.passageways)) {
-    const [first, second] = passage.ends
-    addNeighbours(neighbours, first.roomId, second.roomId)
-  }
-
-  const reached = new Set([entrance])
-  const queue = [entrance]
-  // An array iterator also visits items appended during the loop, which makes this a breadth-first search.
-  for (const current of queue) {
-    for (const next of neighbours.get(current) ?? []) {
-      if (!reached.has(next)) {
-        reached.add(next)
-        queue.push(next)
-      }
-    }
-  }
-
-  return Object.keys(dungeon.rooms)
-    .filter((key) => !reached.has(key))
-    .map((key) =>
-      createIssue('room-unreachable', `Room '${key}' cannot be reached from the entrance`, [
-        'rooms',
-        key,
-      ]),
-    )
+  return findUnreachableRoomIds(dungeon).map((roomId) =>
+    createIssue('room-unreachable', `Room '${roomId}' cannot be reached from the entrance`, [
+      'rooms',
+      roomId,
+    ]),
+  )
 }

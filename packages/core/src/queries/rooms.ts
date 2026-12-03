@@ -84,3 +84,28 @@ export function getRoomIdAtNumber(dungeon: Dungeon, roomNumber: number): Id {
   if (roomId === undefined) throw new RangeError(`There is no room number ${roomNumber}`)
   return roomId
 }
+
+/**
+ * Looks up a passageway that must exist.
+ *
+ * @param dungeon The dungeon to search.
+ * @param passageId The ID of the passageway.
+ * @returns The passageway.
+ * @throws {RangeError} If there is no passageway with that ID.
+ */
+export function requirePassageway(dungeon: Dungeon, passageId: Id): Passageway {
+  const passage = getOwn(dungeon.passageways, passageId)
+  if (passage === undefined) throw new RangeError(`Unknown passageway '${passageId}'`)
+  return passage
+}
+
+/**
+ * Finds every passageway attached to a room.
+ *
+ * @param dungeon The dungeon to search.
+ * @param roomId The room's ID.
+ * @returns The passageways with an end in that room, in table order. Empty if there are none.
+ */
+export function findPassagesOfRoom(dungeon: Dungeon, roomId: Id): Passageway[] {
+  return Object.values(dungeon.passageways).filter((passage) => passageConnects(passage, roomId))
+}

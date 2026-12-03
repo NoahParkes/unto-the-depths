@@ -73,3 +73,18 @@ export function createRowDungeonFixture(count: number): Dungeon {
     passageways: Object.fromEntries(passages.map((passage) => [passage.id, passage])),
   }
 }
+
+/**
+ * Builds a valid dungeon whose third room, `r3`, is not connected to anything.
+ * A new object is returned on every call.
+ *
+ * @returns A dungeon fixture with rooms `r1` and `r2` joined by `p1`, and a loose room `r3`.
+ */
+export function createLooseRoomDungeonFixture(): Dungeon {
+  const dungeon = createDungeonFixture()
+  return {
+    ...dungeon,
+    roomOrder: [...dungeon.roomOrder, 'r3'],
+    rooms: { ...dungeon.rooms, r3: createRoomFixture('r3', { col: 5, row: 5 }) },
+  }
+}
