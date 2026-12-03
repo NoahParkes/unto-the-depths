@@ -20,6 +20,8 @@ import {
   withRoom,
   withRoomFeatures,
   withRoomOrder,
+  withSpecialRules,
+  withUpdatedPassageway,
   withUpdatedRoom,
 } from './helpers'
 
@@ -160,5 +162,46 @@ describe('withFeatureParts', () => {
     const dungeon = deepFreeze(createFeatureDungeonFixture())
     expect(() => withFeatureParts(dungeon, 'ghost', 'fa', (parts) => parts)).toThrow(RangeError)
     expect(() => withFeatureParts(dungeon, 'r1', 'ghost', (parts) => parts)).toThrow(RangeError)
+  })
+})
+
+describe('withUpdatedPassageway', () => {
+  it('replaces one passageway with the result of the update, sharing everything else', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(3))
+
+    const result = withUpdatedPassageway(dungeon, 'p1', (passage) => ({ ...passage }))
+
+    expect(result.passageways['p1']).not.toBe(dungeon.passageways['p1'])
+    expect(result.passageways['p2']).toBe(dungeon.passageways['p2'])
+    expect(result.rooms).toBe(dungeon.rooms)
+    expect(result.roomOrder).toBe(dungeon.roomOrder)
+  })
+
+  it('returns the very same dungeon when the update returns the passageway it was given', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(2))
+    expect(withUpdatedPassageway(dungeon, 'p1', (passage) => passage)).toBe(dungeon)
+  })
+
+  it('throws for a passageway that does not exist', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(2))
+    expect(() => withUpdatedPassageway(dungeon, 'ghost', (passage) => passage)).toThrow(RangeError)
+  })
+})
+
+describe('withSpecialRules', () => {
+  it('replaces the special rules, sharing everything else', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(2))
+    const rule = { id: 's1', title: 'Rule', text: '' }
+
+    const result = withSpecialRules(dungeon, (rules) => [...rules, rule])
+
+    expect(result.overview.specialRules).toEqual([rule])
+    expect(result.rooms).toBe(dungeon.rooms)
+    expect(result.passageways).toBe(dungeon.passageways)
+  })
+
+  it('returns the very same dungeon when the update returns the list it was given', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(2))
+    expect(withSpecialRules(dungeon, (rules) => rules)).toBe(dungeon)
   })
 })

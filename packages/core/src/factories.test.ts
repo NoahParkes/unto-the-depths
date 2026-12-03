@@ -5,9 +5,11 @@ import {
   createBlankPart,
   createBlankPassageway,
   createBlankRoom,
+  createBlankSpecialRule,
 } from './factories'
 import { FEATURE_KINDS, FeatureSchema } from './schema/feature'
 import { PART_KINDS, PartSchema } from './schema/part'
+import { SpecialRuleSchema } from './schema/dungeon'
 
 describe('createBlankRoom', () => {
   it('builds an empty lit room at the given cell', () => {
@@ -84,5 +86,13 @@ describe('createBlankPart', () => {
     expect(first.kind === 'check' && second.kind === 'check' && first.check !== second.check).toBe(
       true,
     )
+  })
+})
+
+describe('createBlankSpecialRule', () => {
+  it('builds an empty valid special rule', () => {
+    const rule = createBlankSpecialRule('s1')
+    expect(rule).toEqual({ id: 's1', title: '', text: '' })
+    expect(SpecialRuleSchema.safeParse(rule).success).toBe(true)
   })
 })

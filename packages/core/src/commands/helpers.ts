@@ -1,9 +1,9 @@
-import type { Dungeon } from '../schema/dungeon'
+import type { Dungeon, SpecialRule } from '../schema/dungeon'
 import type { Passageway } from '../schema/passageway'
 import type { Room } from '../schema/room'
 import type { Id } from '../schema/primitives'
 import { omitKeys } from '../util/records'
-import { findPassagesOfRoom, requireRoom } from '../queries/rooms'
+import { findPassagesOfRoom, requirePassageway, requireRoom } from '../queries/rooms'
 import type { Feature } from '../schema/feature'
 import type { Part } from '../schema/part'
 import { updateById } from '../util/collections'
@@ -152,4 +152,44 @@ export function withFeatureParts(
       'feature',
     ),
   )
+}
+
+/**
+ * Returns a copy of the dungeon with one passageway replaced by the result of an update function.
+ * Everything else is shared with the original, and the original is not modified. When the function
+ * returns the passageway it was given, the original dungeon is returned as it is.
+ *
+ * @param dungeon The dungeon to change.
+ * @param passageId The passageway to update.
+ * @param update Produces the new version of the passageway from the current one. It must not modify it.
+ * @returns The updated dungeon.
+ * @throws {RangeError} If there is no passageway with the given ID.
+ */
+export function withUpdatedPassageway(
+  dungeon: Dungeon,
+  passageId: Id,
+  update: (passage: Passageway) => Passageway,
+): Dungeon {
+  const passage = requirePassageway(dungeon, passageId)
+  const updated = update(passage)
+  if (updated === passage) return dungeon
+  return { ...dungeon, passageways: { ...dungeon.passageways, [passageId]: updated } }
+}
+
+/**
+ * Returns a copy of the dungeon with its list of special rules replaced by the result of an update
+ * function. Everything else is shared with the original, and the original is not modified. When the
+ * function returns the list it was given, the original dungeon is returned as it is.
+ *
+ * @param dungeon The dungeon to change.
+ * @param update Produces the new list from the current one. It must not modify the list.
+ * @returns The updated dungeon.
+ */
+export function withSpecialRules(
+  dungeon: Dungeon,
+  update: (rules: SpecialRule[]) => SpecialRule[],
+): Dungeon {
+  const specialRules = update(dungeon.overview.specialRules)
+  if (specialRules === dungeon.overview.specialRules) return dungeon
+  return { ...dungeon, overview: { ...dungeon.overview, specialRules } }
 }

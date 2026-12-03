@@ -1,5 +1,5 @@
 import type { Cell } from './grid'
-import type { Overview } from './schema/dungeon'
+import type { Overview, SpecialRule } from './schema/dungeon'
 import type { Feature, FeatureKind } from './schema/feature'
 import type { PartKind, Part } from './schema/part'
 import type { Passageway } from './schema/passageway'
@@ -84,4 +84,14 @@ export function createBlankPart(id: Id, kind: PartKind): Part {
     case 'item':
       return { id, kind, name: '' }
   }
+}
+
+/**
+ * Creates an empty special rule.
+ *
+ * @param id The new rule's ID.
+ * @returns A new special rule with no title and no text.
+ */
+export function createBlankSpecialRule(id: Id): SpecialRule {
+  return { id, title: '', text: '' }
 }
