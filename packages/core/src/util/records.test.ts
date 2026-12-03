@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { getOwn, omitKeys } from './records'
+import { applyPatch, getOwn, omitKeys } from './records'
 import { deepFreeze } from '../testing/freeze'
 
 const TABLE: Record<string, number> = { a: 1, b: 2 }
@@ -25,5 +25,29 @@ describe('omitKeys', () => {
   it('returns the very same table when none of the keys is present', () => {
     expect(omitKeys(TABLE, ['missing', 'constructor'])).toBe(TABLE)
     expect(omitKeys(TABLE, [])).toBe(TABLE)
+  })
+})
+
+describe('applyPatch', () => {
+  it('applies changed values to a copy and leaves the original alone', () => {
+    const target = deepFreeze({ name: 'a', size: 1, flag: true })
+    const result = applyPatch(target, { name: 'b', flag: false }, ['name', 'size', 'flag'])
+    expect(result).toEqual({ name: 'b', size: 1, flag: false })
+    expect(result).not.toBe(target)
+  })
+
+  it('returns the very same object when nothing would change', () => {
+    const target = { name: 'a', size: 1 }
+    expect(applyPatch(target, {}, ['name', 'size'])).toBe(target)
+    expect(applyPatch(target, { name: 'a', size: 1 }, ['name', 'size'])).toBe(target)
+    expect(applyPatch(target, { name: undefined }, ['name', 'size'])).toBe(target)
+  })
+
+  it('ignores fields that are not listed, even if the patch contains them', () => {
+    const target = { name: 'a', id: 'fixed' }
+    const changed = { name: 'b', id: 'hacked' }
+    expect(applyPatch(target, changed, ['name'])).toEqual({ name: 'b', id: 'fixed' })
+    const unchanged = { name: 'a', id: 'hacked' }
+    expect(applyPatch(target, unchanged, ['name'])).toBe(target)
   })
 })

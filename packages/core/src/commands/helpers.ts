@@ -3,7 +3,7 @@ import type { Passageway } from '../schema/passageway'
 import type { Room } from '../schema/room'
 import type { Id } from '../schema/primitives'
 import { omitKeys } from '../util/records'
-import { findPassagesOfRoom } from '../queries/rooms'
+import { findPassagesOfRoom, requireRoom } from '../queries/rooms'
 
 /**
  * Returns a copy of the dungeon with a room added, numbered last. Everything else is shared
@@ -74,4 +74,26 @@ export function withoutRoom(dungeon: Dungeon, roomId: Id): Dungeon {
  */
 export function withoutPassageway(dungeon: Dungeon, passageId: Id): Dungeon {
   return { ...dungeon, passageways: omitKeys(dungeon.passageways, [passageId]) }
+}
+
+/**
+ * Returns a copy of the dungeon with one room replaced by the result of an update function.
+ * Everything else is shared with the original, and the original is not modified. When the function
+ * returns the room it was given, the original dungeon is returned as it is.
+ *
+ * @param dungeon The dungeon to change.
+ * @param roomId The room to update.
+ * @param update Produces the new version of the room from the current one. It must not modify the room.
+ * @returns The updated dungeon.
+ * @throws {RangeError} If there is no room with the given ID.
+ */
+export function withUpdatedRoom(
+  dungeon: Dungeon,
+  roomId: Id,
+  update: (room: Room) => Room,
+): Dungeon {
+  const room = requireRoom(dungeon, roomId)
+  const updated = update(room)
+  if (updated === room) return dungeon
+  return { ...dungeon, rooms: { ...dungeon.rooms, [roomId]: updated } }
 }

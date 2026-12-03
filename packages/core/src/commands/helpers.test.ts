@@ -6,7 +6,14 @@ import {
   createRowDungeonFixture,
 } from '../testing/fixtures'
 import { deepFreeze } from '../testing/freeze'
-import { withoutPassageway, withoutRoom, withPassageway, withRoom, withRoomOrder } from './helpers'
+import {
+  withoutPassageway,
+  withoutRoom,
+  withPassageway,
+  withRoom,
+  withRoomOrder,
+  withUpdatedRoom,
+} from './helpers'
 
 describe('withRoom', () => {
   it('adds the room to the table and the end of the room order, sharing everything else', () => {
@@ -74,5 +81,29 @@ describe('withoutPassageway', () => {
     expect(Object.keys(result.passageways)).toEqual(['p2'])
     expect(result.rooms).toBe(dungeon.rooms)
     expect(result.roomOrder).toBe(dungeon.roomOrder)
+  })
+})
+
+describe('withUpdatedRoom', () => {
+  it('replaces one room with the result of the update, sharing everything else', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(3))
+
+    const result = withUpdatedRoom(dungeon, 'r2', (room) => ({ ...room, title: 'Changed' }))
+
+    expect(result.rooms['r2']?.title).toBe('Changed')
+    expect(result.rooms['r1']).toBe(dungeon.rooms['r1'])
+    expect(result.rooms['r3']).toBe(dungeon.rooms['r3'])
+    expect(result.roomOrder).toBe(dungeon.roomOrder)
+    expect(result.passageways).toBe(dungeon.passageways)
+  })
+
+  it('returns the very same dungeon when the update returns the room it was given', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(2))
+    expect(withUpdatedRoom(dungeon, 'r1', (room) => room)).toBe(dungeon)
+  })
+
+  it('throws for a room that does not exist', () => {
+    const dungeon = deepFreeze(createRowDungeonFixture(2))
+    expect(() => withUpdatedRoom(dungeon, 'ghost', (room) => room)).toThrow(RangeError)
   })
 })
