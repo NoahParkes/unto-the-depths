@@ -1,6 +1,7 @@
 export * from './commands/addRoomInDirection'
 export * from './commands/context'
 export * from './commands/createDungeon'
+export * from './commands/setRoomNumber'
 export * from './factories'
 export * from './grid'
 export * from './ids'

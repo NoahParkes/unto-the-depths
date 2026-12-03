@@ -49,3 +49,27 @@ export function createDungeonFixture(): Dungeon {
     passageways: { p1: createPassageFixture('p1', 'r1', 'r2') },
   }
 }
+
+/**
+ * Builds a valid dungeon of rooms in a straight row, each joined to the next by a passageway.
+ * Rooms are `r1` to `rN` in number order, from west to east, and passageways are `p1` to `pN-1`.
+ * A new object is returned on every call.
+ *
+ * @param count The number of rooms, at least 1.
+ * @returns A dungeon fixture.
+ */
+export function createRowDungeonFixture(count: number): Dungeon {
+  const ids = Array.from({ length: count }, (_, index) => `r${index + 1}`)
+  const rooms = ids.map((id, index) => createRoomFixture(id, { col: index, row: 0 }))
+  const passages = ids.flatMap((id, index) => {
+    const next = ids[index + 1]
+    return next === undefined ? [] : [createPassageFixture(`p${index + 1}`, id, next)]
+  })
+
+  return {
+    ...createDungeonFixture(),
+    roomOrder: ids,
+    rooms: Object.fromEntries(rooms.map((room) => [room.id, room])),
+    passageways: Object.fromEntries(passages.map((passage) => [passage.id, passage])),
+  }
+}
