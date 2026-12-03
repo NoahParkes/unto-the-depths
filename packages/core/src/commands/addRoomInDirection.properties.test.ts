@@ -1,81 +1,11 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { DIRECTIONS, cellKey, step, type Direction } from '../grid'
+import { cellKey, step } from '../grid'
 import { requireRoom } from '../queries/rooms'
-import type { Dungeon } from '../schema/dungeon'
-import type { Id } from '../schema/primitives'
 import { createTestContext } from '../testing/context'
-import { deepFreeze } from '../testing/freeze'
+import { PROPERTY_OPTIONS, movesArbitrary, runMoves } from '../testing/moves'
 import { validateDungeon } from '../validation/validate'
-import { addRoomInDirection, type AddRoomResult } from './addRoomInDirection'
-import { createDungeon } from './createDungeon'
-
-/**
- * One random instruction: which room to act from and which way to go.
- *
- * @argument pick A number turned into a room by taking it modulo the current room count.
- * @argument direction The direction to add a room in.
- */
-interface Move {
-  readonly pick: number
-  readonly direction: Direction
-}
-
-/**
- * What happened at one step of a run.
- *
- * @argument before The dungeon before the move, frozen.
- * @argument fromId The room the move was made from.
- * @argument direction The direction of the move.
- * @argument result What the command returned.
- */
-interface Step {
-  readonly before: Dungeon
-  readonly fromId: Id
-  readonly direction: Direction
-  readonly result: AddRoomResult
-}
-
-/**
- * Generates random moves.
- */
-const moveArbitrary: fc.Arbitrary<Move> = fc.record({
-  pick: fc.nat(),
-  direction: fc.constantFrom(...DIRECTIONS),
-})
-
-/**
- * Generates random sequences of up to 40 moves.
- */
-const movesArbitrary = fc.array(moveArbitrary, { maxLength: 40 })
-
-/**
- * The settings used for every property.
- */
-const OPTIONS = { numRuns: 200 }
-
-/**
- * Applies moves one after another to a new dungeon, freezing every dungeon along the way
- * so that any mutation by the command throws.
- *
- * @param moves The moves to apply, in order.
- * @returns A record of every step.
- */
-function runMoves(moves: readonly Move[]): Step[] {
-  const context = createTestContext()
-  let dungeon = deepFreeze(createDungeon(context))
-  const steps: Step[] = []
-
-  for (const move of moves) {
-    const fromId = dungeon.roomOrder[move.pick % dungeon.roomOrder.length]
-    if (fromId === undefined) throw new Error('A dungeon must always have at least one room')
-    const result = addRoomInDirection(context, dungeon, fromId, move.direction)
-    steps.push({ before: dungeon, fromId, direction: move.direction, result })
-    dungeon = deepFreeze(result.dungeon)
-  }
-
-  return steps
-}
+import { addRoomInDirection } from './addRoomInDirection'
 
 describe('addRoomInDirection properties', () => {
   it('leaves a valid dungeon with no warnings after every step', () => {
@@ -87,7 +17,7 @@ describe('addRoomInDirection properties', () => {
           if (validation.ok) expect(validation.warnings).toEqual([])
         }
       }),
-      OPTIONS,
+      PROPERTY_OPTIONS,
     )
   })
 
@@ -99,7 +29,7 @@ describe('addRoomInDirection properties', () => {
           expect(new Set(rooms.map((room) => cellKey(room.cell))).size).toBe(rooms.length)
         }
       }),
-      OPTIONS,
+      PROPERTY_OPTIONS,
     )
   })
 
@@ -123,7 +53,7 @@ describe('addRoomInDirection properties', () => {
           }
         }
       }),
-      OPTIONS,
+      PROPERTY_OPTIONS,
     )
   })
 
@@ -142,7 +72,7 @@ describe('addRoomInDirection properties', () => {
           expect(requireRoom(result.dungeon, result.outcome.roomId).cell).toEqual(expectedCell)
         }
       }),
-      OPTIONS,
+      PROPERTY_OPTIONS,
     )
   })
 
@@ -165,7 +95,7 @@ describe('addRoomInDirection properties', () => {
           expect(repeated.dungeon).toBe(result.dungeon)
         }
       }),
-      OPTIONS,
+      PROPERTY_OPTIONS,
     )
   })
 })
