@@ -56,3 +56,31 @@ export function findPassageBetween(dungeon: Dungeon, roomA: Id, roomB: Id): Pass
     (passage) => passageConnects(passage, roomA) && passageConnects(passage, roomB),
   )
 }
+
+/**
+ * Returns a room's number, which is its position in the room order counting from 1.
+ *
+ * @param dungeon The dungeon to read.
+ * @param roomId The room's ID.
+ * @returns The room's number, where 1 is the entrance.
+ * @throws {RangeError} If the room is not in the room order.
+ */
+export function getRoomNumber(dungeon: Dungeon, roomId: Id): number {
+  const index = dungeon.roomOrder.indexOf(roomId)
+  if (index === -1) throw new RangeError(`Room '${roomId}' is not in the room order`)
+  return index + 1
+}
+
+/**
+ * Returns the ID of the room that has a given number.
+ *
+ * @param dungeon The dungeon to read.
+ * @param roomNumber The room number, counting from 1.
+ * @returns The ID of the room with that number.
+ * @throws {RangeError} If the number is not a whole number from 1 to the number of rooms.
+ */
+export function getRoomIdAtNumber(dungeon: Dungeon, roomNumber: number): Id {
+  const roomId = Number.isInteger(roomNumber) ? dungeon.roomOrder[roomNumber - 1] : undefined
+  if (roomId === undefined) throw new RangeError(`There is no room number ${roomNumber}`)
+  return roomId
+}

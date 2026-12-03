@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createBlankPassageway, createBlankRoom } from '../factories'
 import { createDungeonFixture } from '../testing/fixtures'
 import { deepFreeze } from '../testing/freeze'
-import { withPassageway, withRoom } from './helpers'
+import { withPassageway, withRoom, withRoomOrder } from './helpers'
 
 describe('withRoom', () => {
   it('adds the room to the table and the end of the room order, sharing everything else', () => {
@@ -27,5 +27,17 @@ describe('withPassageway', () => {
     expect(result.passageways['p2']).toBe(passage)
     expect(result.rooms).toBe(dungeon.rooms)
     expect(result.roomOrder).toBe(dungeon.roomOrder)
+  })
+})
+
+describe('withRoomOrder', () => {
+  it('replaces the room order, sharing everything else', () => {
+    const dungeon = deepFreeze(createDungeonFixture())
+
+    const result = withRoomOrder(dungeon, ['r2', 'r1'])
+
+    expect(result.roomOrder).toEqual(['r2', 'r1'])
+    expect(result.rooms).toBe(dungeon.rooms)
+    expect(result.passageways).toBe(dungeon.passageways)
   })
 })

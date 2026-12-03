@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { createDungeonFixture } from '../testing/fixtures'
-import { findPassageBetween, findRoomAtCell, getEntranceId, requireRoom } from './rooms'
+import {
+  findPassageBetween,
+  findRoomAtCell,
+  getEntranceId,
+  getRoomIdAtNumber,
+  getRoomNumber,
+  requireRoom,
+} from './rooms'
 
 describe('getEntranceId', () => {
   it('returns the first room in the room order', () => {
@@ -38,5 +45,32 @@ describe('findPassageBetween', () => {
     expect(findPassageBetween(dungeon, 'r1', 'r2')?.id).toBe('p1')
     expect(findPassageBetween(dungeon, 'r2', 'r1')?.id).toBe('p1')
     expect(findPassageBetween(dungeon, 'r1', 'ghost')).toBeUndefined()
+  })
+})
+
+describe('getRoomNumber', () => {
+  it('counts from 1 in room order', () => {
+    const dungeon = createDungeonFixture()
+    expect(getRoomNumber(dungeon, 'r1')).toBe(1)
+    expect(getRoomNumber(dungeon, 'r2')).toBe(2)
+  })
+
+  it('throws for a room that is not in the order, including names inherited from Object', () => {
+    expect(() => getRoomNumber(createDungeonFixture(), 'ghost')).toThrow(RangeError)
+    expect(() => getRoomNumber(createDungeonFixture(), 'constructor')).toThrow(RangeError)
+  })
+})
+
+describe('getRoomIdAtNumber', () => {
+  it('returns the room with the given number', () => {
+    const dungeon = createDungeonFixture()
+    expect(getRoomIdAtNumber(dungeon, 1)).toBe('r1')
+    expect(getRoomIdAtNumber(dungeon, 2)).toBe('r2')
+  })
+
+  it('throws for numbers that are out of range or not whole', () => {
+    for (const roomNumber of [0, 3, -1, 1.5, Number.NaN]) {
+      expect(() => getRoomIdAtNumber(createDungeonFixture(), roomNumber)).toThrow(RangeError)
+    }
   })
 })
