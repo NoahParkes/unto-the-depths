@@ -154,6 +154,26 @@ describe('buildRoomView', () => {
   })
 })
 
+describe('buildRoomView with hideBlankSigns', () => {
+  it('keeps every connection by default, and leaves blank signs out of the letters when asked', () => {
+    const start = deepFreeze(createRowDungeonFixture(2))
+    const withText = updateSign(start, 'p1', 'r1', { text: 'A clue.' })
+
+    expect(buildRoomView(withText, 'r2').entries.map((entry) => entry.letter)).toEqual(['A'])
+    expect(buildRoomView(withText, 'r2', { hideBlankSigns: true }).entries).toEqual([])
+    expect(buildRoomView(withText, 'r1', { hideBlankSigns: true }).entries).toHaveLength(1)
+  })
+
+  it('counts a sign with hints but no text as written, and keeps letters consecutive', () => {
+    const start = deepFreeze(createRowDungeonFixture(3))
+    const hinted = updateSign(start, 'p2', 'r2', { hints: ['encounter'] })
+
+    const entries = buildRoomView(hinted, 'r2', { hideBlankSigns: true }).entries
+    expect(entries).toHaveLength(1)
+    expect(entries[0]).toMatchObject({ letter: 'A', type: 'sign', leadsTo: 3 })
+  })
+})
+
 describe('buildDungeonViews', () => {
   it('returns a view for every room in number order, following renumbering', () => {
     const start = deepFreeze(createRowDungeonFixture(3))

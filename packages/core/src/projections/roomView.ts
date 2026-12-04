@@ -102,14 +102,25 @@ export function isSignEntry(entry: RoomEntry): entry is SignEntry {
 }
 
 /**
+ * Returns whether a sign has been left empty: no text apart from spaces, and no hints.
+ *
+ * @param sign The sign to test.
+ * @returns True if the author has written nothing in the sign.
+ */
+function isBlankSign(sign: Sign): boolean {
+  return sign.text.trim() === '' && sign.hints.length === 0
+}
+
+/**
  * Builds the signs of a room, one for each passageway attached to it, in clockwise order from north.
  *
  * @param dungeon The dungeon the room belongs to.
  * @param room The room whose signs are wanted.
+ * @param hideBlankSigns Whether to leave out signs the author has left empty.
  * @returns The signs, without letters.
  * @throws {RangeError} If a passageway joins rooms that are not on neighbouring cells.
  */
-function collectSigns(dungeon: Dungeon, room: Room): SignDraft[] {
+function collectSigns(dungeon: Dungeon, room: Room, hideBlankSigns: boolean): SignDraft[] {
   const signs = findPassagesOfRoom(dungeon, room.id).map((passage): SignDraft => {
     const here = endAt(passage, room.id)
     const there = otherEnd(passage, room.id)
@@ -136,7 +147,8 @@ function collectSigns(dungeon: Dungeon, room: Room): SignDraft[] {
       sign: here.sign,
     }
   })
-  return signs.sort((a, b) => DIRECTIONS.indexOf(a.direction) - DIRECTIONS.indexOf(b.direction))
+  const shown = hideBlankSigns ? signs.filter((entry) => !isBlankSign(entry.sign)) : signs
+  return shown.sort((a, b) => DIRECTIONS.indexOf(a.direction) - DIRECTIONS.indexOf(b.direction))
 }
 
 /**
@@ -146,10 +158,15 @@ function collectSigns(dungeon: Dungeon, room: Room): SignDraft[] {
  *
  * @param dungeon The dungeon the room belongs to. It is not modified.
  * @param roomId The room to build the view of.
+ * @param options Choices for how the view is built.
  * @returns The room's view.
  * @throws {RangeError} If the room does not exist, or a passageway joins rooms that are not on neighbouring cells.
  */
-export function buildRoomView(dungeon: Dungeon, roomId: Id): RoomView {
+export function buildRoomView(
+  dungeon: Dungeon,
+  roomId: Id,
+  options: RoomViewOptions = {},
+): RoomView {
   const room = requireRoom(dungeon, roomId)
   const number = getRoomNumber(dungeon, room.id)
 
@@ -162,7 +179,7 @@ export function buildRoomView(dungeon: Dungeon, roomId: Id): RoomView {
       feature,
     })
   }
-  for (const sign of collectSigns(dungeon, room)) {
+  for (const sign of collectSigns(dungeon, room, options.hideBlankSigns === true)) {
     entries.push({ ...sign, letter: toAlphabeticLabel(entries.length) })
   }
 
@@ -181,11 +198,12 @@ export function buildRoomView(dungeon: Dungeon, roomId: Id): RoomView {
  * Builds the view of every room, in room number order.
  *
  * @param dungeon The dungeon to read. It is not modified.
+ * @param options Choices for how the views are built.
  * @returns One view per room, with the entrance first.
  * @throws {RangeError} If a passageway joins rooms that are not on neighbouring cells.
  */
-export function buildDungeonViews(dungeon: Dungeon): RoomView[] {
-  return dungeon.roomOrder.map((roomId) => buildRoomView(dungeon, roomId))
+export function buildDungeonViews(dungeon: Dungeon, options: RoomViewOptions = {}): RoomView[] {
+  return dungeon.roomOrder.map((roomId) => buildRoomView(dungeon, roomId, options))
 }
 
 /**
@@ -199,4 +217,15 @@ export function formatRoomHeading(view: Pick<RoomView, 'number' | 'title' | 'fla
   return [`${view.number}.`, view.title, formatRoomFlags(view.flags)]
     .filter((part) => part !== '')
     .join(' ')
+}
+
+/**
+ * Choices for how a view is built.
+ *
+ * @argument hideBlankSigns Leave out signs that have no text and no hints, and do not give them
+ * letters. Readers and exports use this, because a connection the author wrote nothing about is not
+ * printed. Editors leave it off so every connection can be filled in.
+ */
+export interface RoomViewOptions {
+  readonly hideBlankSigns?: boolean | undefined
 }
