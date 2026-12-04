@@ -84,3 +84,15 @@ export function otherEnd(passage: Passageway, roomId: Id): PassageEnd | undefine
   if (second.roomId === roomId) return first
   return undefined
 }
+
+/**
+ * Returns the end of a passageway that is attached to the given room, which is where that room's
+ * sign for the passageway is stored.
+ *
+ * @param passage The passageway to inspect.
+ * @param roomId The room whose end is wanted.
+ * @returns The end in that room, or undefined if the passageway does not attach to it.
+ */
+export function endAt(passage: Passageway, roomId: Id): PassageEnd | undefined {
+  return passage.ends.find((end) => end.roomId === roomId)
+}

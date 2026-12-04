@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   PassagewaySchema,
   SignSchema,
+  endAt,
   otherEnd,
   passageConnects,
   type Passageway,
@@ -70,5 +71,17 @@ describe('otherEnd', () => {
 
   it('returns undefined when the passageway does not attach to the room', () => {
     expect(otherEnd(createPassage('a', 'b'), 'c')).toBeUndefined()
+  })
+})
+
+describe('endAt', () => {
+  it('returns the end attached to the given room, whichever side it is on', () => {
+    const passage = createPassage('a', 'b')
+    expect(endAt(passage, 'a')).toBe(passage.ends[0])
+    expect(endAt(passage, 'b')).toBe(passage.ends[1])
+  })
+
+  it('returns undefined when the passageway does not attach to the room', () => {
+    expect(endAt(createPassage('a', 'b'), 'c')).toBeUndefined()
   })
 })
