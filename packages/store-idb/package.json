@@ -8,14 +8,17 @@
   },
   "scripts": {
     "typecheck": "tsc -p tsconfig.json",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:browser": "vitest run --config vitest.browser.config.ts"
   },
   "dependencies": {
     "@utd/core": "workspace:*",
     "idb": "^8.0.4"
   },
   "devDependencies": {
+    "@vitest/browser-playwright": "5.1.2",
     "fake-indexeddb": "^6.2.9",
+    "playwright": "1.65.1",
     "vitest": "5.1.2"
   }
 }

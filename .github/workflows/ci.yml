@@ -36,6 +36,9 @@ jobs:
       - run: pnpm --filter @utd/e2e exec playwright install --with-deps chromium
       - run: pnpm e2e
 
+      - run: pnpm --filter @utd/store-idb exec playwright install --with-deps chromium
+      - run: pnpm test:browser
+
   build-pages:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
