@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { toAlphabeticLabel } from './text'
+import { compareText, toAlphabeticLabel } from './text'
 
 describe('toAlphabeticLabel', () => {
   it('labels the first 26 positions A to Z', () => {
@@ -23,5 +23,12 @@ describe('toAlphabeticLabel', () => {
     for (const index of [-1, 1.5, Number.NaN]) {
       expect(() => toAlphabeticLabel(index)).toThrow(RangeError)
     }
+  })
+})
+
+describe('compareText', () => {
+  it('orders by code unit, so capitals come before lowercase letters, and returns 0 for equal text', () => {
+    expect(['b', 'a', 'B'].sort(compareText)).toEqual(['B', 'a', 'b'])
+    expect(compareText('same', 'same')).toBe(0)
   })
 })

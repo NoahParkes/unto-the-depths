@@ -19,3 +19,17 @@ export function toAlphabeticLabel(index: number): string {
   }
   return label
 }
+
+/**
+ * Compares two strings by their UTF-16 code units, which gives the same order on every machine,
+ * unlike locale-aware comparison. Suited to sorting IDs.
+ *
+ * @param a The first string.
+ * @param b The second string.
+ * @returns A negative number if `a` comes first, a positive number if `b` does, otherwise 0.
+ */
+export function compareText(a: string, b: string): number {
+  if (a < b) return -1
+  if (a > b) return 1
+  return 0
+}
