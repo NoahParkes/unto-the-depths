@@ -18,4 +18,12 @@ describe('buildDungeon', () => {
     expect(dungeon.roomOrder).toHaveLength(4)
     expect(Object.keys(dungeon.passageways)).toHaveLength(4)
   })
+
+  it('applies a distance, so rooms can be placed several cells away', () => {
+    const dungeon = buildDungeon([{ pick: 0, direction: 'N', distance: 3 }])
+    expect(Object.values(dungeon.rooms).map((room) => room.cell)).toContainEqual({
+      col: 0,
+      row: -3,
+    })
+  })
 })

@@ -6,6 +6,7 @@ import { deepFreeze } from '../testing/freeze'
 import { validateDungeon } from '../validation/validate'
 import { addRoomInDirection } from './addRoomInDirection'
 import { createDungeon } from './createDungeon'
+import { deletePassageway } from '..'
 
 /**
  * Creates a new dungeon with only its entrance room, frozen so that any mutation throws.
@@ -82,5 +83,76 @@ describe('addRoomInDirection', () => {
   it('throws for an unknown room', () => {
     const { context, dungeon } = createStart()
     expect(() => addRoomInDirection(context, dungeon, 'ghost', 'N')).toThrow(RangeError)
+  })
+
+  it('creates a room several cells away, joined by a passageway across the empty cells', () => {
+    const { context, dungeon, entranceId } = createStart()
+    const { dungeon: result, outcome } = addRoomInDirection(context, dungeon, entranceId, 'N', 3)
+
+    expect(outcome).toEqual({ kind: 'created', roomId: 'id-3', passageId: 'id-4' })
+    expect(requireRoom(result, 'id-3').cell).toEqual({ col: 0, row: -3 })
+    expect(findPassageBetween(result, entranceId, 'id-3')?.id).toBe('id-4')
+    expect(validateDungeon(result)).toEqual({ ok: true, dungeon: result, warnings: [] })
+  })
+
+  it('connects to an existing room several cells away when nothing lies between', () => {
+    const { context, dungeon, entranceId } = createStart()
+    const far = addRoomInDirection(context, dungeon, entranceId, 'N', 2)
+    const passage = findPassageBetween(far.dungeon, entranceId, far.outcome.roomId)
+    if (passage === undefined) throw new Error('A passageway should join the two rooms')
+    const apart = deletePassageway(far.dungeon, passage.id).dungeon
+
+    const again = addRoomInDirection(context, apart, entranceId, 'N', 2)
+
+    expect(again.outcome).toMatchObject({ kind: 'connected', roomId: far.outcome.roomId })
+    expect(validateDungeon(again.dungeon).ok).toBe(true)
+  })
+
+  it('is blocked by a room in the way, and never skips it', () => {
+    const { context, dungeon, entranceId } = createStart()
+    const first = addRoomInDirection(context, dungeon, entranceId, 'N')
+    const second = addRoomInDirection(context, first.dungeon, first.outcome.roomId, 'N')
+    const input = deepFreeze(second.dungeon)
+
+    const result = addRoomInDirection(context, input, entranceId, 'N', 2)
+
+    expect(result.dungeon).toBe(input)
+    expect(result.outcome).toEqual({
+      kind: 'blocked',
+      roomId: entranceId,
+      blockedBy: { type: 'room', id: first.outcome.roomId },
+    })
+  })
+
+  it('is blocked when the new room would sit on the path of a passageway', () => {
+    const { context, dungeon, entranceId } = createStart()
+    const far = addRoomInDirection(context, dungeon, entranceId, 'N', 3)
+    const passage = findPassageBetween(far.dungeon, entranceId, far.outcome.roomId)
+    if (passage === undefined) throw new Error('A passageway should join the two rooms')
+
+    const along = addRoomInDirection(context, deepFreeze(far.dungeon), entranceId, 'N')
+    expect(along.outcome).toEqual({
+      kind: 'blocked',
+      roomId: entranceId,
+      blockedBy: { type: 'passage', id: passage.id },
+    })
+
+    const east = addRoomInDirection(context, far.dungeon, entranceId, 'E')
+    const beside = addRoomInDirection(context, east.dungeon, east.outcome.roomId, 'N')
+    const across = addRoomInDirection(context, beside.dungeon, beside.outcome.roomId, 'W')
+    expect(across.outcome).toMatchObject({
+      kind: 'blocked',
+      blockedBy: { type: 'passage', id: passage.id },
+    })
+    expect(across.dungeon).toBe(beside.dungeon)
+  })
+
+  it('rejects a distance that is not a whole number of at least 1', () => {
+    const { context, dungeon, entranceId } = createStart()
+    for (const distance of [0, -1, 1.5, Number.NaN]) {
+      expect(() => addRoomInDirection(context, dungeon, entranceId, 'N', distance)).toThrow(
+        RangeError,
+      )
+    }
   })
 })

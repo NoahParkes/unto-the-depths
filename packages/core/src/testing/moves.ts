@@ -8,14 +8,16 @@ import { createTestContext } from './context'
 import { deepFreeze } from './freeze'
 
 /**
- * One random instruction: which room to act from and which way to go.
+ * One random instruction: which room to act from, which way to go and how far.
  *
  * @argument pick A number turned into a room by taking it modulo the current room count.
  * @argument direction The direction to add a room in.
+ * @argument distance How many cells away the target is. Defaults to 1.
  */
 export interface Move {
   readonly pick: number
   readonly direction: Direction
+  readonly distance?: number | undefined
 }
 
 /**
@@ -24,21 +26,24 @@ export interface Move {
  * @argument before The dungeon before the move, frozen.
  * @argument fromId The room the move was made from.
  * @argument direction The direction of the move.
+ * @argument distance The distance of the move.
  * @argument result What the command returned.
  */
 export interface Step {
   readonly before: Dungeon
   readonly fromId: Id
   readonly direction: Direction
+  readonly distance: number
   readonly result: AddRoomResult
 }
 
 /**
- * Generates random moves.
+ * Generates random moves, including moves that go several cells.
  */
-export const moveArbitrary: fc.Arbitrary<Move> = fc.record({
+export const moveArbitrary = fc.record({
   pick: fc.nat(),
   direction: fc.constantFrom(...DIRECTIONS),
+  distance: fc.integer({ min: 1, max: 3 }),
 })
 
 /**
@@ -66,8 +71,9 @@ export function runMoves(moves: readonly Move[]): Step[] {
   for (const move of moves) {
     const fromId = dungeon.roomOrder[move.pick % dungeon.roomOrder.length]
     if (fromId === undefined) throw new Error('A dungeon must always have at least one room')
-    const result = addRoomInDirection(context, dungeon, fromId, move.direction)
-    steps.push({ before: dungeon, fromId, direction: move.direction, result })
+    const distance = move.distance ?? 1
+    const result = addRoomInDirection(context, dungeon, fromId, move.direction, distance)
+    steps.push({ before: dungeon, fromId, direction: move.direction, distance, result })
     dungeon = deepFreeze(result.dungeon)
   }
 

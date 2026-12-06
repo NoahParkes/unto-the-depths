@@ -1,11 +1,25 @@
 import * as fc from 'fast-check'
 import { describe, expect, it } from 'vitest'
-import { cellKey, step } from '../grid'
+import { cellKey, cellsBetween, cellsEqual, step, type Cell, type Direction } from '../grid'
 import { requireRoom } from '../queries/rooms'
 import { createTestContext } from '../testing/context'
 import { PROPERTY_OPTIONS, movesArbitrary, runMoves } from '../testing/moves'
 import { validateDungeon } from '../validation/validate'
 import { addRoomInDirection } from './addRoomInDirection'
+
+/**
+ * Returns the cell a number of steps away in a direction.
+ *
+ * @param from The starting cell.
+ * @param direction The direction to go in.
+ * @param distance How many steps to take.
+ * @returns The cell reached.
+ */
+function cellAway(from: Cell, direction: Direction, distance: number): Cell {
+  let cell = from
+  for (let travelled = 0; travelled < distance; travelled++) cell = step(cell, direction)
+  return cell
+}
 
 describe('addRoomInDirection properties', () => {
   it('leaves a valid dungeon with no warnings after every step', () => {
@@ -48,6 +62,7 @@ describe('addRoomInDirection properties', () => {
               expect([rooms, passages]).toEqual([0, 1])
               break
             case 'exists':
+            case 'blocked':
               expect(result.dungeon).toBe(before)
               break
           }
@@ -57,10 +72,10 @@ describe('addRoomInDirection properties', () => {
     )
   })
 
-  it('never moves or renumbers existing rooms, and selects the room in the chosen direction', () => {
+  it('never moves or renumbers existing rooms, and selects the room at the target', () => {
     fc.assert(
       fc.property(movesArbitrary, (moves) => {
-        for (const { before, fromId, direction, result } of runMoves(moves)) {
+        for (const { before, fromId, direction, distance, result } of runMoves(moves)) {
           for (const room of Object.values(before.rooms)) {
             expect(requireRoom(result.dungeon, room.id).cell).toEqual(room.cell)
           }
@@ -68,8 +83,45 @@ describe('addRoomInDirection properties', () => {
             before.roomOrder,
           )
 
-          const expectedCell = step(requireRoom(before, fromId).cell, direction)
-          expect(requireRoom(result.dungeon, result.outcome.roomId).cell).toEqual(expectedCell)
+          const from = requireRoom(before, fromId)
+          if (result.outcome.kind === 'blocked') {
+            expect(result.outcome.roomId).toBe(fromId)
+          } else {
+            const selected = requireRoom(result.dungeon, result.outcome.roomId)
+            expect(selected.cell).toEqual(cellAway(from.cell, direction, distance))
+          }
+        }
+      }),
+      PROPERTY_OPTIONS,
+    )
+  })
+
+  it('only blocks a move for a real reason', () => {
+    fc.assert(
+      fc.property(movesArbitrary, (moves) => {
+        for (const { before, fromId, direction, distance, result } of runMoves(moves)) {
+          if (result.outcome.kind !== 'blocked') continue
+          const from = requireRoom(before, fromId)
+          const target = cellAway(from.cell, direction, distance)
+          const { blockedBy } = result.outcome
+
+          if (blockedBy.type === 'room') {
+            const blocker = requireRoom(before, blockedBy.id)
+            const between = cellsBetween(from.cell, target)
+            expect(between.some((cell) => cellsEqual(cell, blocker.cell))).toBe(true)
+          } else {
+            const passage = before.passageways[blockedBy.id]
+            const [first, second] = (passage?.ends ?? []).map(
+              (end) => requireRoom(before, end.roomId).cell,
+            )
+            expect(first).toBeDefined()
+            expect(second).toBeDefined()
+            if (first !== undefined && second !== undefined) {
+              expect(cellsBetween(first, second).some((cell) => cellsEqual(cell, target))).toBe(
+                true,
+              )
+            }
+          }
         }
       }),
       PROPERTY_OPTIONS,
@@ -84,14 +136,17 @@ describe('addRoomInDirection properties', () => {
           steps.map((entry) => entry.result.dungeon),
         )
 
-        for (const { fromId, direction, result } of steps) {
+        for (const { fromId, direction, distance, result } of steps) {
           const repeated = addRoomInDirection(
             createTestContext(),
             result.dungeon,
             fromId,
             direction,
+            distance,
           )
-          expect(repeated.outcome.kind).toBe('exists')
+          expect(repeated.outcome.kind).toBe(
+            result.outcome.kind === 'blocked' ? 'blocked' : 'exists',
+          )
           expect(repeated.dungeon).toBe(result.dungeon)
         }
       }),
