@@ -1,4 +1,4 @@
-import { COLOR_ROLES, PALETTE, type ColorRole } from './tokens'
+import { COLOR_ROLES, PALETTE, type ColorRole } from './tokens.ts'
 
 /**
  * The themes the app offers.

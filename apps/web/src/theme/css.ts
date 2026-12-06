@@ -1,5 +1,5 @@
 import type { Theme } from './themes'
-import { BASE_TOKENS, COLOR_ROLES, type ColorRole } from './tokens'
+import { BASE_TOKENS, COLOR_ROLES, type ColorRole } from './tokens.ts'
 
 /**
  * The system colours used for every role when the browser is in forced-colours mode, such as

@@ -14,5 +14,8 @@ export default defineConfig(
     languageOptions: {
       parserOptions: { parser: tseslint.parser },
     },
+    rules: {
+      'no-undef': 'off',
+    },
   },
 )
