@@ -8,6 +8,11 @@ export type Severity = 'error' | 'warning'
  * for {@link IssueCode}. Codes are stable identifiers, so tests and the user interface can rely on them.
  */
 export const ISSUE_SEVERITY = {
+  'json-invalid': 'error',
+  'document-not-object': 'error',
+  'version-invalid': 'error',
+  'version-too-new': 'error',
+  'version-unsupported': 'error',
   'schema-invalid': 'error',
   'room-order-duplicate': 'error',
   'room-order-unknown-room': 'error',
