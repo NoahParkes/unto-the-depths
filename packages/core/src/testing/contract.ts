@@ -1,8 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import type { LibraryBackend } from '../library/backend'
 import { summariseRecord, type DungeonRecord } from '../library/records'
+import { StoreError, type LibraryStore, type StoreErrorCode } from '../library/store'
 import type { Dungeon } from '../schema/dungeon'
-import { createRoomFixture, createRowDungeonFixture } from './fixtures'
+import {
+  createLooseRoomDungeonFixture,
+  createRoomFixture,
+  createRowDungeonFixture,
+} from './fixtures'
 
 /**
  * A clock tests can move forward by hand.
@@ -146,6 +151,230 @@ export function runBackendContract(label: string, createBackend: BackendFactory)
       await backend.put(record, summariseRecord(record), undefined)
       await backend.delete('a')
       expect(await backend.put(record, summariseRecord(record), undefined)).toBe(true)
+    })
+  })
+}
+
+/**
+ * Makes a library store that reads time from the given clock, possibly after some asynchronous setup.
+ */
+export type StoreFactory = (clock: () => number) => LibraryStore | Promise<LibraryStore>
+
+/**
+ * Waits for a promise that must fail with a store error, and checks its code.
+ *
+ * @param promise The operation expected to fail.
+ * @param code The code the error must have.
+ * @returns The error, for further checks.
+ * @throws {Error} If the promise succeeds or fails with something else.
+ */
+async function expectStoreError(
+  promise: Promise<unknown>,
+  code: StoreErrorCode,
+): Promise<StoreError> {
+  const error: unknown = await promise.then(
+    () => undefined,
+    (reason: unknown) => reason,
+  )
+  if (!(error instanceof StoreError)) {
+    throw new Error(`Expected a StoreError with code '${code}', received ${String(error)}`)
+  }
+  expect(error.code).toBe(code)
+  return error
+}
+
+/**
+ * Registers the tests every library store must pass. It is run against a store built on each backend.
+ *
+ * @param label A name for the store, shown in the test report.
+ * @param createStore Makes an empty store that reads time from the given clock.
+ */
+export function runLibraryStoreContract(label: string, createStore: StoreFactory): void {
+  /**
+   * Makes an empty store and the clock it reads.
+   *
+   * @returns The store and its clock.
+   */
+  async function setup(): Promise<{ store: LibraryStore; clock: TestClock }> {
+    const clock = createTestClock()
+    return { store: await createStore(clock.now), clock }
+  }
+
+  describe(`${label} library store contract`, () => {
+    it('starts with nothing in use and nothing in the trash', async () => {
+      const { store } = await setup()
+      expect(await store.list()).toEqual([])
+      expect(await store.list('trashed')).toEqual([])
+    })
+
+    it('creates a dungeon at revision 1 with the time from the clock, and loads it back', async () => {
+      const { store } = await setup()
+      const dungeon = makeDungeon('a')
+
+      const created = await store.create(dungeon)
+      expect(created).toMatchObject({ revision: 1, createdAt: 1000, updatedAt: 1000 })
+      expect(created.trashedAt).toBeUndefined()
+
+      const loaded = await store.load('a')
+      expect(loaded.dungeon).toEqual(dungeon)
+      expect(loaded.revision).toBe(1)
+    })
+
+    it('refuses to create a dungeon whose ID is already stored', async () => {
+      const { store } = await setup()
+      await store.create(makeDungeon('a', 'First'))
+      await expectStoreError(store.create(makeDungeon('a', 'Second')), 'already-exists')
+      expect((await store.load('a')).dungeon.title).toBe('First')
+    })
+
+    it('refuses to create an invalid dungeon, and stores nothing', async () => {
+      const { store } = await setup()
+      await expectStoreError(store.create(makeInvalidDungeon('a')), 'invalid')
+      expect(await store.list()).toEqual([])
+    })
+
+    it('accepts a dungeon that has warnings but no errors', async () => {
+      const { store } = await setup()
+      const loose: Dungeon = { ...createLooseRoomDungeonFixture(), id: 'loose' }
+      await store.create(loose)
+      const saved = await store.save('loose', { ...loose, title: 'Still loose' }, 1)
+      expect(saved.revision).toBe(2)
+    })
+
+    it('lists the most recently updated dungeon first, with what a list needs', async () => {
+      const { store, clock } = await setup()
+      for (const id of ['a', 'b', 'c']) {
+        await store.create(makeDungeon(id, id.toUpperCase()))
+        clock.advance(10)
+      }
+
+      const summaries = await store.list()
+      expect(summaries.map((summary) => summary.id)).toEqual(['c', 'b', 'a'])
+      expect(summaries[0]).toMatchObject({
+        id: 'c',
+        title: 'C',
+        hostilityTier: 0,
+        roomCount: 2,
+        revision: 1,
+        createdAt: 1020,
+        updatedAt: 1020,
+      })
+    })
+
+    it('orders dungeons updated at the same moment by ID', async () => {
+      const { store } = await setup()
+      await store.create(makeDungeon('y'))
+      await store.create(makeDungeon('x'))
+      expect((await store.list()).map((summary) => summary.id)).toEqual(['x', 'y'])
+    })
+
+    it('saves a new version, raising the revision and the update time but not the creation time', async () => {
+      const { store, clock } = await setup()
+      await store.create(makeDungeon('a'))
+      clock.advance(50)
+
+      const saved = await store.save('a', makeDungeon('a', 'Edited'), 1)
+
+      expect(saved).toMatchObject({ revision: 2, createdAt: 1000, updatedAt: 1050 })
+      expect((await store.load('a')).dungeon.title).toBe('Edited')
+      expect((await store.list())[0]).toMatchObject({
+        title: 'Edited',
+        revision: 2,
+        updatedAt: 1050,
+      })
+    })
+
+    it('reports a conflict, with the current revision, when a save started from an old revision', async () => {
+      const { store } = await setup()
+      await store.create(makeDungeon('a'))
+      await store.save('a', makeDungeon('a', 'Edited'), 1)
+
+      const error = await expectStoreError(
+        store.save('a', makeDungeon('a', 'Stale'), 1),
+        'conflict',
+      )
+
+      expect(error.currentRevision).toBe(2)
+      expect((await store.load('a')).dungeon.title).toBe('Edited')
+    })
+
+    it('refuses saves for an unknown dungeon, a mismatched ID or an invalid dungeon', async () => {
+      const { store } = await setup()
+      await store.create(makeDungeon('a'))
+
+      await expectStoreError(store.save('ghost', makeDungeon('ghost'), 1), 'not-found')
+      await expectStoreError(store.save('a', makeDungeon('b'), 1), 'invalid')
+      await expectStoreError(store.save('a', makeInvalidDungeon('a'), 1), 'invalid')
+      expect((await store.load('a')).revision).toBe(1)
+    })
+
+    it('moves a dungeon to the trash without deleting it, and refuses to save it there', async () => {
+      const { store, clock } = await setup()
+      const dungeon = makeDungeon('a')
+      await store.create(dungeon)
+      clock.advance(100)
+
+      await store.trash('a')
+
+      expect(await store.list()).toEqual([])
+      expect(await store.list('trashed')).toHaveLength(1)
+      expect((await store.list('trashed'))[0]).toMatchObject({
+        id: 'a',
+        trashedAt: 1100,
+        revision: 2,
+      })
+      expect((await store.load('a')).dungeon).toEqual(dungeon)
+
+      clock.advance(100)
+      await store.trash('a')
+      expect((await store.list('trashed'))[0]).toMatchObject({ trashedAt: 1100, revision: 2 })
+
+      await expectStoreError(store.save('a', dungeon, 2), 'trashed')
+    })
+
+    it('restores a dungeon from the trash, and a stale editor cannot overwrite it', async () => {
+      const { store } = await setup()
+      const dungeon = makeDungeon('a')
+      await store.create(dungeon)
+      await store.trash('a')
+      await store.restore('a')
+
+      expect((await store.list()).map((summary) => summary.id)).toEqual(['a'])
+      expect(await store.list('trashed')).toEqual([])
+      const restored = await store.load('a')
+      expect(restored.revision).toBe(3)
+      expect(restored.trashedAt).toBeUndefined()
+
+      await store.restore('a')
+      expect((await store.load('a')).revision).toBe(3)
+
+      await expectStoreError(store.save('a', dungeon, 1), 'conflict')
+      const saved = await store.save('a', makeDungeon('a', 'Back'), 3)
+      expect(saved.revision).toBe(4)
+    })
+
+    it('deletes permanently only from the trash', async () => {
+      const { store } = await setup()
+      await store.create(makeDungeon('a'))
+      await expectStoreError(store.remove('a'), 'not-trashed')
+
+      await store.trash('a')
+      await store.remove('a')
+
+      await expectStoreError(store.load('a'), 'not-found')
+      expect(await store.list('trashed')).toEqual([])
+      await expectStoreError(store.remove('a'), 'not-found')
+    })
+
+    it('reports not-found for every operation on an unknown dungeon', async () => {
+      const { store } = await setup()
+      const actions: (() => Promise<unknown>)[] = [
+        () => store.load('ghost'),
+        () => store.trash('ghost'),
+        () => store.restore('ghost'),
+        () => store.remove('ghost'),
+      ]
+      for (const action of actions) await expectStoreError(action(), 'not-found')
     })
   })
 }
