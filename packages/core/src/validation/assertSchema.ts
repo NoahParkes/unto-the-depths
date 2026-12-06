@@ -1,6 +1,20 @@
 import type { ZodType } from 'zod'
 
 /**
+ * Describes schema problems as one line, each with the field it concerns.
+ *
+ * @param issues The problems, such as the issues of a failed Zod parse.
+ * @returns The problems joined with semicolons, such as `col: Invalid input; row: Required`.
+ */
+export function describeSchemaIssues(
+  issues: readonly { readonly path: readonly PropertyKey[]; readonly message: string }[],
+): string {
+  return issues
+    .map((issue) => `${issue.path.map(String).join('.') || '(value)'}: ${issue.message}`)
+    .join('; ')
+}
+
+/**
  * Throws unless a value satisfies a schema. Commands use this to confirm that an edit has not made
  * part of the document invalid, so a command can never produce an invalid document.
  *
@@ -12,9 +26,7 @@ import type { ZodType } from 'zod'
 export function assertSchema(schema: ZodType, value: unknown, description: string): void {
   const result = schema.safeParse(value)
   if (result.success) return
-  const problems = result.error.issues.map((issue) => {
-    const field = issue.path.map(String).join('.') || '(value)'
-    return `${field}: ${issue.message}`
-  })
-  throw new RangeError(`The ${description} would not be valid: ${problems.join('; ')}`)
+  throw new RangeError(
+    `The ${description} would not be valid: ${describeSchemaIssues(result.error.issues)}`,
+  )
 }
