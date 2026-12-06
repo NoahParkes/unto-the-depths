@@ -96,10 +96,15 @@ const fillRandomBytes: FillRandomBytes = (bytes) => {
 }
 
 /**
- * The library of dungeons, kept in the browser's IndexedDB. The database is opened on first use.
+ * The library store, which keeps dungeons in the browser's IndexedDB. The database is opened on first use.
+ */
+export const libraryStore = createLibraryStore(createIdbBackend(), () => Date.now())
+
+/**
+ * The library of dungeons that the library page shows.
  */
 export const library = createLibraryService({
-  store: createLibraryStore(createIdbBackend(), () => Date.now()),
+  store: libraryStore,
   newId: createRandomIdGenerator(fillRandomBytes),
   notices,
 })

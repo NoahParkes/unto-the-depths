@@ -1,17 +1,125 @@
 <script lang="ts">
+  import { announcer, library, libraryStore } from '../app/services.ts'
+  import { openDungeon, type OpenResult } from '../editor/openDungeon.ts'
   import PageHeading from '../lib/PageHeading.svelte'
-  import type { Route } from '../router/routes.ts'
+  import { describeRooms, dungeonLabel } from '../library/labels.ts'
+  import { routeToHash, type Route } from '../router/routes.ts'
 
   let { route }: { route: Extract<Route, { name: 'editor' }> } = $props()
+
+  let result = $state<OpenResult>()
+  let openCount = 0
+
+  const dungeonId = $derived(route.dungeonId)
+  const heading = $derived(headingFor(result))
+  const libraryHref = routeToHash({ name: 'library' })
+
+  /**
+   * Gives the heading for each state. It is the same heading element throughout, so keyboard focus
+   * placed on it when the page opens stays there as the text changes.
+   *
+   * @param outcome What happened when the dungeon was opened, or undefined while it is loading.
+   * @returns The heading text.
+   */
+  function headingFor(outcome: OpenResult | undefined): string {
+    if (outcome === undefined) return 'Editor'
+    switch (outcome.kind) {
+      case 'ready':
+        return dungeonLabel(outcome.record.dungeon)
+      case 'trashed':
+        return `${dungeonLabel(outcome.record.dungeon)} (in the trash)`
+      case 'not-found':
+        return 'Dungeon not found'
+      case 'failed':
+        return 'The dungeon could not be opened'
+    }
+  }
+
+  /**
+   * Gives the sentence announced to screen reader users once the dungeon has been read, because
+   * the heading changes after focus has already landed on it.
+   *
+   * @param outcome What happened when the dungeon was opened.
+   * @returns The sentence.
+   */
+  function announcementFor(outcome: OpenResult): string {
+    switch (outcome.kind) {
+      case 'ready':
+        return `Opened ${dungeonLabel(outcome.record.dungeon)}.`
+      case 'trashed':
+        return `${dungeonLabel(outcome.record.dungeon)} is in the trash.`
+      case 'not-found':
+        return 'Dungeon not found.'
+      case 'failed':
+        return `The dungeon could not be opened. ${outcome.message}`
+    }
+  }
+
+  /**
+   * Reads a dungeon and shows the outcome, unless the page has moved on to another dungeon or
+   * been closed in the meantime.
+   *
+   * @param id The dungeon's ID.
+   */
+  async function open(id: string): Promise<void> {
+    const mine = ++openCount
+    result = undefined
+    const outcome = await openDungeon(libraryStore, id)
+    if (mine !== openCount) return
+    result = outcome
+    announcer.announce(announcementFor(outcome), outcome.kind === 'failed' ? 'assertive' : 'polite')
+  }
+
+  /**
+   * Takes the dungeon out of the trash and opens it.
+   */
+  async function restoreAndOpen(): Promise<void> {
+    await library.refresh()
+    if (await library.restore(dungeonId)) await open(dungeonId)
+  }
+
+  $effect(() => {
+    void open(dungeonId)
+    return () => {
+      openCount += 1
+    }
+  })
 </script>
 
-<PageHeading>Editor</PageHeading>
-<p>The dungeon editor will appear here.</p>
-<dl>
-  <dt>Dungeon</dt>
-  <dd>{route.dungeonId}</dd>
-  {#if route.roomId !== undefined}
-    <dt>Room</dt>
-    <dd>{route.roomId}</dd>
-  {/if}
-</dl>
+<PageHeading>{heading}</PageHeading>
+
+{#if result === undefined}
+  <p>Opening the dungeon…</p>
+{:else if result.kind === 'ready'}
+  <p>
+    {describeRooms(result.record.dungeon.roomOrder.length)}, hostility tier
+    {result.record.dungeon.hostilityTier}.
+  </p>
+  <p>The map and the room editor are the next things to be built.</p>
+{:else if result.kind === 'trashed'}
+  <p>This dungeon is in the trash. Restore it to open and edit it.</p>
+  <div class="actions">
+    <button type="button" class="btn btn-primary" onclick={() => void restoreAndOpen()}>
+      Restore
+    </button>
+    <a href={libraryHref}>Back to the library</a>
+  </div>
+{:else if result.kind === 'not-found'}
+  <p>There is no dungeon at this address. It may have been deleted.</p>
+  <p><a href={libraryHref}>Back to the library</a></p>
+{:else}
+  <p>{result.message}</p>
+  <div class="actions">
+    <button type="button" class="btn" onclick={() => void open(dungeonId)}>Try again</button>
+    <a href={libraryHref}>Back to the library</a>
+  </div>
+{/if}
+
+<style>
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-4);
+  }
+</style>

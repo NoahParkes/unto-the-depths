@@ -69,15 +69,17 @@ test('shows a not found page for an unknown address, with a way back', async ({ 
   await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeFocused()
 })
 
-test('opens the editor from its address and keeps the Library link marked as current', async ({
+test('says plainly when a dungeon does not exist, keeps the Library link marked as current, and offers a way back', async ({
   page,
 }) => {
-  await page.goto('/#/d/abc%20def/r/r1')
+  await page.goto('/#/d/does-not-exist/r/r1')
 
-  await expect(page.getByRole('heading', { level: 1, name: 'Editor' })).toBeVisible()
-  await expect(page.getByRole('main')).toContainText('abc def')
-  await expect(page.getByRole('main')).toContainText('r1')
+  await expect(page.getByRole('heading', { level: 1, name: 'Dungeon not found' })).toBeVisible()
   await expect(
     page.getByRole('navigation', { name: 'Main' }).getByRole('link', { name: 'Library' }),
   ).toHaveAttribute('aria-current', 'page')
+
+  await page.getByRole('link', { name: 'Back to the library' }).click()
+
+  await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeFocused()
 })

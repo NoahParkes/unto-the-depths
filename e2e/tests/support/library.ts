@@ -1,13 +1,27 @@
 import { expect, type Page } from '@playwright/test'
 
 /**
+ * Creates a dungeon from the library page, which opens it in the editor, and stays there.
+ *
+ * @param page The page, which must be showing the library.
+ * @returns The address of the new dungeon's editor page.
+ */
+export async function createDungeonAndStay(page: Page): Promise<string> {
+  await page.getByRole('button', { name: 'New dungeon' }).click()
+  await expect(page).toHaveURL(/#\/d\//)
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Untitled dungeon', exact: true }),
+  ).toBeFocused()
+  return page.url()
+}
+
+/**
  * Creates a dungeon from the library page, which opens it in the editor, and then returns to the library.
  *
  * @param page The page, which must be showing the library.
  */
 export async function createDungeon(page: Page): Promise<void> {
-  await page.getByRole('button', { name: 'New dungeon' }).click()
-  await expect(page).toHaveURL(/#\/d\//)
+  await createDungeonAndStay(page)
   await page
     .getByRole('navigation', { name: 'Main' })
     .getByRole('link', { name: 'Library' })

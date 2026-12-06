@@ -8,7 +8,9 @@ test('starts empty, then creates a dungeon that opens in the editor', async ({ p
   await page.getByRole('button', { name: 'New dungeon' }).click()
 
   await expect(page).toHaveURL(/#\/d\/[0-9a-f-]{36}$/)
-  await expect(page.getByRole('heading', { level: 1, name: 'Editor' })).toBeFocused()
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Untitled dungeon', exact: true }),
+  ).toBeFocused()
 
   await page
     .getByRole('navigation', { name: 'Main' })
