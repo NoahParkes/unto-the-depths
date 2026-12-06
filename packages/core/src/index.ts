@@ -1,4 +1,5 @@
 export * from './commands/addRoomInDirection'
+export * from './commands/cloneDungeon'
 export * from './commands/context'
 export * from './commands/createDungeon'
 export * from './commands/deletePassageway'
