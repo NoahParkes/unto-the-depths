@@ -7,15 +7,14 @@ import { expect, test, type Response } from '@playwright/test'
  * should be explained, not just allowed: either something was imported by accident, or the app has
  * grown on purpose and the limit should be raised in the same commit, with the reason in its message.
  *
- * These are interim limits set before the sizes were known: the library page was the first to
- * bring in IndexedDB and the validation code (and so Zod). Once the real sizes are printed, set
- * each limit to about 30% above them.
+ * Measured with the map and the editor session in place: a document of 1.2 kB, scripts of 67.2 kB
+ * and styles of 2.1 kB, 70.5 kB in all. Each limit is about 20% above that.
  */
 const BUDGET = {
-  document: 3 * 1024,
-  script: 150 * 1024,
-  stylesheet: 5 * 1024,
-  total: 160 * 1024,
+  document: 2 * 1024,
+  script: 80 * 1024,
+  stylesheet: 3 * 1024,
+  total: 85 * 1024,
 } as const
 
 /**

@@ -1,13 +1,25 @@
 <script lang="ts">
-  import { announcer, library, libraryStore } from '../app/services.ts'
+  import type { DungeonRecord } from '@utd/core'
+  import { untrack } from 'svelte'
+  import {
+    announcer,
+    browserTimers,
+    library,
+    libraryStore,
+    newId,
+    notices,
+  } from '../app/services.ts'
+  import { createEditorSession, type EditorSession } from '../editor/editorSession.ts'
   import { openDungeon, type OpenResult } from '../editor/openDungeon.ts'
+  import DungeonEditor from '../lib/DungeonEditor.svelte'
   import PageHeading from '../lib/PageHeading.svelte'
-  import { describeRooms, dungeonLabel } from '../library/labels.ts'
+  import { dungeonLabel } from '../library/labels.ts'
   import { routeToHash, type Route } from '../router/routes.ts'
 
   let { route }: { route: Extract<Route, { name: 'editor' }> } = $props()
 
   let result = $state<OpenResult>()
+  let session = $state.raw<EditorSession>()
   let openCount = 0
 
   const dungeonId = $derived(route.dungeonId)
@@ -56,6 +68,37 @@
   }
 
   /**
+   * Starts an editing session for a dungeon that has been opened.
+   *
+   * @param record The stored record.
+   * @returns The session.
+   */
+  function startSession(record: DungeonRecord): EditorSession {
+    return createEditorSession({
+      store: libraryStore,
+      record,
+      newId,
+      timers: browserTimers,
+      now: () => Date.now(),
+      initialRoomId: route.roomId,
+      announce: (message, politeness) => announcer.announce(message, politeness),
+      notify: (notice) => {
+        notices.show(notice)
+      },
+    })
+  }
+
+  /**
+   * Saves the current session's unsaved changes and then stops it, so nothing is lost when the
+   * editor is left.
+   */
+  function retireSession(): void {
+    const old = session
+    session = undefined
+    if (old !== undefined) void old.flush().finally(() => old.dispose())
+  }
+
+  /**
    * Reads a dungeon and shows the outcome, unless the page has moved on to another dungeon or
    * been closed in the meantime.
    *
@@ -63,10 +106,12 @@
    */
   async function open(id: string): Promise<void> {
     const mine = ++openCount
+    retireSession()
     result = undefined
     const outcome = await openDungeon(libraryStore, id)
     if (mine !== openCount) return
     result = outcome
+    if (outcome.kind === 'ready') session = startSession(outcome.record)
     announcer.announce(announcementFor(outcome), outcome.kind === 'failed' ? 'assertive' : 'polite')
   }
 
@@ -79,9 +124,13 @@
   }
 
   $effect(() => {
-    void open(dungeonId)
+    const id = dungeonId
+    untrack(() => {
+      void open(id)
+    })
     return () => {
       openCount += 1
+      retireSession()
     }
   })
 </script>
@@ -91,11 +140,9 @@
 {#if result === undefined}
   <p>Opening the dungeon…</p>
 {:else if result.kind === 'ready'}
-  <p>
-    {describeRooms(result.record.dungeon.roomOrder.length)}, hostility tier
-    {result.record.dungeon.hostilityTier}.
-  </p>
-  <p>The map and the room editor are the next things to be built.</p>
+  {#if session}
+    <DungeonEditor {session} />
+  {/if}
 {:else if result.kind === 'trashed'}
   <p>This dungeon is in the trash. Restore it to open and edit it.</p>
   <div class="actions">

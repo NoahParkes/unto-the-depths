@@ -16,7 +16,7 @@ import { createLibraryService } from '../library/libraryService.ts'
 /**
  * Timers backed by the browser.
  */
-const browserTimers: TimerPort = {
+export const browserTimers: TimerPort = {
   set: (callback, delayMs) => setTimeout(callback, delayMs),
   clear: (handle) => clearTimeout(handle as number),
 }
@@ -108,3 +108,8 @@ export const library = createLibraryService({
   newId: createRandomIdGenerator(fillRandomBytes),
   notices,
 })
+
+/**
+ * Produces the IDs of new dungeons, rooms and everything else, as random version 4 UUIDs.
+ */
+export const newId = createRandomIdGenerator(fillRandomBytes)
