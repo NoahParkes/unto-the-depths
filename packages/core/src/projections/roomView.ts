@@ -118,7 +118,7 @@ function isBlankSign(sign: Sign): boolean {
  * @param room The room whose signs are wanted.
  * @param hideBlankSigns Whether to leave out signs the author has left empty.
  * @returns The signs, without letters.
- * @throws {RangeError} If a passageway joins rooms that are not on neighbouring cells.
+ * @throws {RangeError} If a passageway joins rooms that are not on a straight line.
  */
 function collectSigns(dungeon: Dungeon, room: Room, hideBlankSigns: boolean): SignDraft[] {
   const signs = findPassagesOfRoom(dungeon, room.id).map((passage): SignDraft => {
@@ -131,9 +131,7 @@ function collectSigns(dungeon: Dungeon, room: Room, hideBlankSigns: boolean): Si
     const target = requireRoom(dungeon, there.roomId)
     const direction = directionBetween(room.cell, target.cell)
     if (direction === undefined) {
-      throw new RangeError(
-        `Passageway '${passage.id}' joins rooms that are not on neighbouring cells`,
-      )
+      throw new RangeError(`Passageway '${passage.id}' joins rooms that are not on a straight line`)
     }
 
     return {
@@ -200,7 +198,7 @@ export function buildRoomView(
  * @param dungeon The dungeon to read. It is not modified.
  * @param options Choices for how the views are built.
  * @returns One view per room, with the entrance first.
- * @throws {RangeError} If a passageway joins rooms that are not on neighbouring cells.
+ * @throws {RangeError} If a passageway joins rooms that are not on a straight line.
  */
 export function buildDungeonViews(dungeon: Dungeon, options: RoomViewOptions = {}): RoomView[] {
   return dungeon.roomOrder.map((roomId) => buildRoomView(dungeon, roomId, options))

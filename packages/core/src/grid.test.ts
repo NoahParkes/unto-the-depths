@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   DIRECTIONS,
-  cellKey,
+  cellsBetween,
   cellsEqual,
   directionBetween,
+  lineBetween,
   opposite,
   step,
   translate,
@@ -54,22 +55,55 @@ describe('cellsEqual', () => {
 })
 
 describe('directionBetween', () => {
-  it('finds the direction between adjacent cells', () => {
+  it('finds the direction to a cell on a line, at any distance', () => {
     for (const direction of DIRECTIONS) {
-      expect(directionBetween(origin, step(origin, direction))).toBe(direction)
+      const near = step(origin, direction)
+      const far = step(step(near, direction), direction)
+      expect(directionBetween(origin, near)).toBe(direction)
+      expect(directionBetween(origin, far)).toBe(direction)
     }
   })
 
-  it('returns undefined for the same cell, diagonals and distant cells', () => {
+  it('returns undefined for the same cell and for cells that are not on a line', () => {
     expect(directionBetween(origin, origin)).toBeUndefined()
-    expect(directionBetween(origin, { col: 1, row: 1 })).toBeUndefined()
-    expect(directionBetween(origin, { col: 2, row: 0 })).toBeUndefined()
+    expect(directionBetween(origin, { col: 1, row: 2 })).toBeUndefined()
+    expect(directionBetween(origin, { col: 2, row: -1 })).toBeUndefined()
   })
 })
 
-describe('cellKey', () => {
-  it('distinguishes cells, including negative coordinates', () => {
-    expect(cellKey({ col: 1, row: -1 })).not.toBe(cellKey({ col: -1, row: 1 }))
-    expect(cellKey({ col: 12, row: 3 })).not.toBe(cellKey({ col: 1, row: 23 }))
+describe('lineBetween', () => {
+  it('reports the direction and the number of steps', () => {
+    expect(lineBetween(origin, { col: 3, row: 0 })).toEqual({ direction: 'E', distance: 3 })
+    expect(lineBetween({ col: 2, row: 5 }, { col: 2, row: 1 })).toEqual({
+      direction: 'N',
+      distance: 4,
+    })
+    expect(lineBetween({ col: -1, row: 0 }, { col: -2, row: 0 })).toEqual({
+      direction: 'W',
+      distance: 1,
+    })
+  })
+
+  it('returns undefined when the cells are the same or not on a line', () => {
+    expect(lineBetween(origin, origin)).toBeUndefined()
+    expect(lineBetween(origin, { col: 1, row: 2 })).toBeUndefined()
+  })
+})
+
+describe('cellsBetween', () => {
+  it('lists the cells strictly between two cells on a line, in order from the first', () => {
+    expect(cellsBetween(origin, { col: 3, row: 0 })).toEqual([
+      { col: 1, row: 0 },
+      { col: 2, row: 0 },
+    ])
+    expect(cellsBetween({ col: 0, row: 4 }, { col: 0, row: 1 })).toEqual([
+      { col: 0, row: 3 },
+      { col: 0, row: 2 },
+    ])
+  })
+
+  it('returns an empty list for neighbouring cells and for cells not on a line', () => {
+    expect(cellsBetween(origin, { col: 1, row: 0 })).toEqual([])
+    expect(cellsBetween(origin, { col: 1, row: 2 })).toEqual([])
   })
 })

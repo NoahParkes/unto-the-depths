@@ -87,12 +87,68 @@ export function cellKey(cell: Cell): string {
 }
 
 /**
- * Returns the direction from one cell to an orthogonally adjacent one, or undefined if they are not adjacent.
+ * A straight line from one cell to another.
+ *
+ * @argument direction The direction the line runs in.
+ * @argument distance How many steps long the line is, at least 1.
+ */
+export interface Line {
+  readonly direction: Direction
+  readonly distance: number
+}
+
+/**
+ * Describes the straight line from one cell to another, if they lie on a line in one of the listed
+ * directions. Neighbouring cells have a line of distance 1, and longer lines may cross other cells.
  *
  * @param from The starting cell.
  * @param to The target cell.
- * @returns The direction from the starting cell to the target cell, or undefined if they are not orthogonally adjacent.
+ * @returns The direction and length of the line, or undefined if the cells are the same or not on a line.
+ */
+export function lineBetween(from: Cell, to: Cell): Line | undefined {
+  const offsetCol = to.col - from.col
+  const offsetRow = to.row - from.row
+  for (const direction of DIRECTIONS) {
+    const { delta } = DIRECTION_INFO[direction]
+    const distance = delta.col === 0 ? offsetRow / delta.row : offsetCol / delta.col
+    if (
+      distance >= 1 &&
+      Number.isInteger(distance) &&
+      offsetCol === distance * delta.col &&
+      offsetRow === distance * delta.row
+    ) {
+      return { direction, distance }
+    }
+  }
+  return undefined
+}
+
+/**
+ * Returns the direction of the straight line from one cell to another, at any distance.
+ *
+ * @param from The starting cell.
+ * @param to The target cell.
+ * @returns The direction, or undefined if the cells are the same or not on a line.
  */
 export function directionBetween(from: Cell, to: Cell): Direction | undefined {
-  return DIRECTIONS.find((direction) => cellsEqual(step(from, direction), to))
+  return lineBetween(from, to)?.direction
+}
+
+/**
+ * Lists the cells strictly between two cells on a straight line, in order from the first.
+ *
+ * @param from The starting cell.
+ * @param to The target cell.
+ * @returns The cells between them, which is empty for neighbouring cells and for cells not on a line.
+ */
+export function cellsBetween(from: Cell, to: Cell): Cell[] {
+  const line = lineBetween(from, to)
+  const cells: Cell[] = []
+  if (line === undefined) return cells
+  let current = from
+  for (let travelled = 1; travelled < line.distance; travelled++) {
+    current = step(current, line.direction)
+    cells.push(current)
+  }
+  return cells
 }

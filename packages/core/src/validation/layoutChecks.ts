@@ -1,5 +1,6 @@
-import { cellKey, directionBetween } from '../grid'
+import { cellKey, lineBetween } from '../grid'
 import { findUnreachableRoomIds } from '../queries/graph'
+import { indexRoomsByCell, findRoomBetween } from '../queries/rooms'
 import type { Dungeon } from '../schema/dungeon'
 import { filterByRepeatedKey } from '../util/duplicates'
 import { getOwn } from '../util/records'
@@ -33,21 +34,45 @@ export function checkPassageRooms(dungeon: Dungeon): ValidationIssue[] {
 }
 
 /**
- * Checks that every passageway joins two rooms on orthogonally neighbouring grid cells.
- * Passageways attached to missing rooms are left to {@link checkPassageRooms}.
+ * Checks that every passageway joins two rooms on a straight line in one of the listed directions.
+ * The rooms may be several cells apart. Passageways attached to missing rooms are left to
+ * {@link checkPassageRooms}.
  *
  * @param dungeon The dungeon to check.
- * @returns One issue for each passageway whose rooms are not neighbours.
+ * @returns One issue for each passageway whose rooms are not on a straight line.
  */
-export function checkPassageAdjacency(dungeon: Dungeon): ValidationIssue[] {
+export function checkPassageAlignment(dungeon: Dungeon): ValidationIssue[] {
   const issues: ValidationIssue[] = []
   for (const [key, passage] of Object.entries(dungeon.passageways)) {
     const [first, second] = passage.ends
     const roomA = getOwn(dungeon.rooms, first.roomId)
     const roomB = getOwn(dungeon.rooms, second.roomId)
-    if (roomA && roomB && directionBetween(roomA.cell, roomB.cell) === undefined) {
-      const message = `Passageway '${key}' joins rooms that are not on neighbouring cells`
-      issues.push(createIssue('passage-not-adjacent', message, ['passageways', key]))
+    if (roomA && roomB && lineBetween(roomA.cell, roomB.cell) === undefined) {
+      const message = `Passageway '${key}' joins rooms that are not on a straight line`
+      issues.push(createIssue('passage-not-aligned', message, ['passageways', key]))
+    }
+  }
+  return issues
+}
+
+/**
+ * Checks that no passageway passes through a room that lies between the two rooms it joins.
+ * A passageway may cross empty cells, but it cannot skip a room.
+ *
+ * @param dungeon The dungeon to check.
+ * @returns One issue for each passageway that would pass through a room.
+ */
+export function checkPassageBlocked(dungeon: Dungeon): ValidationIssue[] {
+  const rooms = indexRoomsByCell(dungeon)
+  const issues: ValidationIssue[] = []
+  for (const [key, passage] of Object.entries(dungeon.passageways)) {
+    const [first, second] = passage.ends
+    const roomA = getOwn(dungeon.rooms, first.roomId)
+    const roomB = getOwn(dungeon.rooms, second.roomId)
+    const blocker = roomA && roomB ? findRoomBetween(rooms, roomA.cell, roomB.cell) : undefined
+    if (blocker !== undefined) {
+      const message = `Passageway '${key}' passes through room '${blocker.id}'`
+      issues.push(createIssue('passage-blocked', message, ['passageways', key]))
     }
   }
   return issues

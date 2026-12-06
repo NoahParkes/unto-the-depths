@@ -1,4 +1,4 @@
-import { cellsEqual, type Cell } from '../grid'
+import { cellKey, cellsBetween, cellsEqual, type Cell } from '../grid'
 import type { Dungeon } from '../schema/dungeon'
 import { passageConnects, type Passageway } from '../schema/passageway'
 import type { Id } from '../schema/primitives'
@@ -108,4 +108,58 @@ export function requirePassageway(dungeon: Dungeon, passageId: Id): Passageway {
  */
 export function findPassagesOfRoom(dungeon: Dungeon, roomId: Id): Passageway[] {
   return Object.values(dungeon.passageways).filter((passage) => passageConnects(passage, roomId))
+}
+
+/**
+ * Builds a lookup from grid cells to the rooms in them, which is quicker than searching when many
+ * cells are checked. If rooms share a cell, which validation reports, the last one listed is kept.
+ *
+ * @param dungeon The dungeon to read.
+ * @returns A map from {@link cellKey} strings to rooms.
+ */
+export function indexRoomsByCell(dungeon: Dungeon): Map<string, Room> {
+  return new Map(
+    Object.values(dungeon.rooms).map((room): [string, Room] => [cellKey(room.cell), room]),
+  )
+}
+
+/**
+ * Finds the nearest room strictly between two cells on a straight line. A passageway between the
+ * two cells would have to pass through it.
+ *
+ * @param rooms A lookup built by {@link indexRoomsByCell}.
+ * @param from The starting cell.
+ * @param to The target cell.
+ * @returns The nearest room to the starting cell on the way, or undefined if the way is clear or the cells are not on a line.
+ */
+export function findRoomBetween(
+  rooms: ReadonlyMap<string, Room>,
+  from: Cell,
+  to: Cell,
+): Room | undefined {
+  for (const cell of cellsBetween(from, to)) {
+    const room = rooms.get(cellKey(cell))
+    if (room !== undefined) return room
+  }
+  return undefined
+}
+
+/**
+ * Finds a passageway that runs through a cell between its two rooms. The cells of the rooms at its
+ * ends do not count.
+ *
+ * @param dungeon The dungeon to search.
+ * @param cell The cell to look at.
+ * @returns The first such passageway, or undefined if none crosses the cell.
+ */
+export function findPassageCrossingCell(dungeon: Dungeon, cell: Cell): Passageway | undefined {
+  return Object.values(dungeon.passageways).find((passage) => {
+    const first = getOwn(dungeon.rooms, passage.ends[0].roomId)
+    const second = getOwn(dungeon.rooms, passage.ends[1].roomId)
+    return (
+      first !== undefined &&
+      second !== undefined &&
+      cellsBetween(first.cell, second.cell).some((between) => cellsEqual(between, cell))
+    )
+  })
 }

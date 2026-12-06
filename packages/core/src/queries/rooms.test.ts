@@ -1,15 +1,23 @@
 import { describe, expect, it } from 'vitest'
-import { createDungeonFixture, createRowDungeonFixture } from '../testing/fixtures'
+import {
+  createDungeonFixture,
+  createRoomFixture,
+  createRowDungeonFixture,
+} from '../testing/fixtures'
 import {
   findPassageBetween,
+  findPassageCrossingCell,
   findPassagesOfRoom,
   findRoomAtCell,
+  findRoomBetween,
   getEntranceId,
   getRoomIdAtNumber,
   getRoomNumber,
+  indexRoomsByCell,
   requirePassageway,
   requireRoom,
 } from './rooms'
+import { cellKey } from '..'
 
 describe('getEntranceId', () => {
   it('returns the first room in the room order', () => {
@@ -99,5 +107,47 @@ describe('findPassagesOfRoom', () => {
   it('returns an empty list for a room with no passageways and for an unknown room', () => {
     expect(findPassagesOfRoom(createRowDungeonFixture(1), 'r1')).toEqual([])
     expect(findPassagesOfRoom(createDungeonFixture(), 'ghost')).toEqual([])
+  })
+})
+
+describe('indexRoomsByCell', () => {
+  it('maps the key of each room cell to that room', () => {
+    const dungeon = createDungeonFixture()
+    const index = indexRoomsByCell(dungeon)
+    expect(index.size).toBe(2)
+    expect(index.get(cellKey({ col: 0, row: -1 }))).toBe(dungeon.rooms['r2'])
+    expect(index.get(cellKey({ col: 5, row: 5 }))).toBeUndefined()
+  })
+})
+
+describe('findRoomBetween', () => {
+  it('finds the nearest room strictly between two cells on a line', () => {
+    const index = indexRoomsByCell(createRowDungeonFixture(4))
+    expect(findRoomBetween(index, { col: 0, row: 0 }, { col: 3, row: 0 })?.id).toBe('r2')
+    expect(findRoomBetween(index, { col: 3, row: 0 }, { col: 0, row: 0 })?.id).toBe('r3')
+  })
+
+  it('returns undefined for neighbours, an empty line and cells not on a line', () => {
+    const index = indexRoomsByCell(createRowDungeonFixture(4))
+    expect(findRoomBetween(index, { col: 0, row: 0 }, { col: 1, row: 0 })).toBeUndefined()
+    expect(findRoomBetween(index, { col: 0, row: 1 }, { col: 3, row: 1 })).toBeUndefined()
+    expect(findRoomBetween(index, { col: 0, row: 0 }, { col: 1, row: 2 })).toBeUndefined()
+  })
+})
+
+describe('findPassageCrossingCell', () => {
+  it('finds a passageway that runs through an empty cell between its rooms', () => {
+    const dungeon = createDungeonFixture()
+    dungeon.rooms['r2'] = createRoomFixture('r2', { col: 0, row: -3 })
+    expect(findPassageCrossingCell(dungeon, { col: 0, row: -1 })?.id).toBe('p1')
+    expect(findPassageCrossingCell(dungeon, { col: 0, row: -2 })?.id).toBe('p1')
+  })
+
+  it('does not count the cells of the rooms at its ends, or cells off its line', () => {
+    const dungeon = createDungeonFixture()
+    dungeon.rooms['r2'] = createRoomFixture('r2', { col: 0, row: -3 })
+    expect(findPassageCrossingCell(dungeon, { col: 0, row: 0 })).toBeUndefined()
+    expect(findPassageCrossingCell(dungeon, { col: 0, row: -3 })).toBeUndefined()
+    expect(findPassageCrossingCell(dungeon, { col: 1, row: -1 })).toBeUndefined()
   })
 })

@@ -2,7 +2,8 @@ import { DungeonSchema, type Dungeon } from '../schema/dungeon'
 import { checkRoomOrder, checkTableKeys, checkUniqueIds, type DungeonCheck } from './checks'
 import { createIssue, type IssuePath, type ValidationIssue } from './issue'
 import {
-  checkPassageAdjacency,
+  checkPassageAlignment,
+  checkPassageBlocked,
   checkPassageDuplicates,
   checkPassageRooms,
   checkReachability,
@@ -17,7 +18,8 @@ export const DUNGEON_CHECKS: readonly DungeonCheck[] = [
   checkTableKeys,
   checkUniqueIds,
   checkPassageRooms,
-  checkPassageAdjacency,
+  checkPassageAlignment,
+  checkPassageBlocked,
   checkPassageDuplicates,
   checkRoomOverlap,
   checkReachability,

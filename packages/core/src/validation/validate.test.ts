@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createDungeonFixture, createPassageFixture, createRoomFixture } from '../testing/fixtures'
+import {
+  createDungeonFixture,
+  createPassageFixture,
+  createRoomFixture,
+  createRowDungeonFixture,
+} from '../testing/fixtures'
 import { codesOf, pathsOf } from '../testing/issues'
 import { validateDungeon } from './validate'
 
@@ -32,7 +37,7 @@ describe('validateDungeon', () => {
     expect(result.ok).toBe(false)
     if (!result.ok) {
       expect(new Set(codesOf(result.issues))).toEqual(
-        new Set(['room-overlap', 'passage-not-adjacent', 'passage-duplicate']),
+        new Set(['room-overlap', 'passage-not-aligned', 'passage-duplicate']),
       )
     }
   })
@@ -46,5 +51,17 @@ describe('validateDungeon', () => {
     if (result.ok) {
       expect(codesOf(result.warnings)).toEqual(['room-unreachable'])
     }
+  })
+
+  it('accepts a long passageway across empty cells but rejects one that skips a room', () => {
+    const long = createDungeonFixture()
+    long.rooms['r2'] = createRoomFixture('r2', { col: 0, row: -3 })
+    expect(validateDungeon(long).ok).toBe(true)
+
+    const skipping = createRowDungeonFixture(3)
+    skipping.passageways['p3'] = createPassageFixture('p3', 'r1', 'r3')
+    const result = validateDungeon(skipping)
+    expect(result.ok).toBe(false)
+    if (!result.ok) expect(codesOf(result.issues)).toContain('passage-blocked')
   })
 })

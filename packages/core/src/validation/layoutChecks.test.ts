@@ -1,8 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { createDungeonFixture, createPassageFixture, createRoomFixture } from '../testing/fixtures'
+import {
+  createDungeonFixture,
+  createPassageFixture,
+  createRoomFixture,
+  createRowDungeonFixture,
+} from '../testing/fixtures'
 import { codesOf, pathsOf } from '../testing/issues'
 import {
-  checkPassageAdjacency,
+  checkPassageAlignment,
+  checkPassageBlocked,
   checkPassageDuplicates,
   checkPassageRooms,
   checkReachability,
@@ -23,20 +29,25 @@ describe('checkPassageRooms', () => {
   })
 })
 
-describe('checkPassageAdjacency', () => {
-  it('reports nothing for rooms on neighbouring cells', () => {
-    expect(checkPassageAdjacency(createDungeonFixture())).toEqual([])
+describe('checkPassageAlignment', () => {
+  it('reports nothing for rooms on a straight line, whether neighbours or further apart', () => {
+    expect(checkPassageAlignment(createDungeonFixture())).toEqual([])
+    const dungeon = createDungeonFixture()
+    dungeon.rooms['r2'] = createRoomFixture('r2', { col: 0, row: -3 })
+    expect(checkPassageAlignment(dungeon)).toEqual([])
+    dungeon.rooms['r2'] = createRoomFixture('r2', { col: 4, row: 0 })
+    expect(checkPassageAlignment(dungeon)).toEqual([])
   })
 
-  it('reports rooms that are diagonal or further apart', () => {
+  it('reports rooms that are diagonal or otherwise not on a line', () => {
     for (const cell of [
       { col: 1, row: -1 },
-      { col: 0, row: -2 },
+      { col: 1, row: -2 },
     ]) {
       const dungeon = createDungeonFixture()
       dungeon.rooms['r2'] = createRoomFixture('r2', cell)
-      const issues = checkPassageAdjacency(dungeon)
-      expect(codesOf(issues)).toEqual(['passage-not-adjacent'])
+      const issues = checkPassageAlignment(dungeon)
+      expect(codesOf(issues)).toEqual(['passage-not-aligned'])
       expect(pathsOf(issues)).toEqual([['passageways', 'p1']])
     }
   })
@@ -44,7 +55,35 @@ describe('checkPassageAdjacency', () => {
   it('leaves passageways attached to missing rooms to the missing-room check', () => {
     const dungeon = createDungeonFixture()
     dungeon.passageways['p1'] = createPassageFixture('p1', 'r1', 'ghost')
-    expect(checkPassageAdjacency(dungeon)).toEqual([])
+    expect(checkPassageAlignment(dungeon)).toEqual([])
+  })
+})
+
+describe('checkPassageBlocked', () => {
+  it('reports nothing for neighbours, and for a long passageway across empty cells', () => {
+    expect(checkPassageBlocked(createDungeonFixture())).toEqual([])
+    const dungeon = createDungeonFixture()
+    dungeon.rooms['r2'] = createRoomFixture('r2', { col: 0, row: -3 })
+    expect(checkPassageBlocked(dungeon)).toEqual([])
+  })
+
+  it('reports a passageway that would skip a room lying between its two rooms', () => {
+    const dungeon = createRowDungeonFixture(3)
+    dungeon.passageways['p3'] = createPassageFixture('p3', 'r1', 'r3')
+    const issues = checkPassageBlocked(dungeon)
+    expect(codesOf(issues)).toEqual(['passage-blocked'])
+    expect(pathsOf(issues)).toEqual([['passageways', 'p3']])
+    expect(issues[0]?.message).toContain("'r2'")
+  })
+
+  it('ignores passageways attached to missing rooms and rooms that are not on a line', () => {
+    const missing = createDungeonFixture()
+    missing.passageways['p1'] = createPassageFixture('p1', 'r1', 'ghost')
+    expect(checkPassageBlocked(missing)).toEqual([])
+
+    const crooked = createDungeonFixture()
+    crooked.rooms['r2'] = createRoomFixture('r2', { col: 1, row: -2 })
+    expect(checkPassageBlocked(crooked)).toEqual([])
   })
 })
 
