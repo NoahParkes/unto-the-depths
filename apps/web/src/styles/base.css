@@ -59,6 +59,24 @@ code {
   border: 0;
 }
 
+.skip-link {
+  position: absolute;
+  left: var(--space-3);
+  top: -5rem;
+  z-index: 100;
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-4);
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  border: var(--border-width-strong) solid var(--color-focus);
+}
+
+.skip-link:focus {
+  top: var(--space-3);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

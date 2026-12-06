@@ -4,6 +4,7 @@ import { createNoticeStore } from '../announce/notices.ts'
 import { createCommandRegistry } from '../commands/registry.ts'
 import { detectPlatform } from '../commands/shortcuts.ts'
 import { createSettingsStore, type KeyValueStorage } from '../settings/settingsStore.ts'
+import { createRouter, type LocationPort } from '../router/router.ts'
 
 /**
  * Timers backed by the browser.
@@ -54,3 +55,22 @@ export const commands = createCommandRegistry()
  * The kind of computer, which decides what shortcuts look like and what `Mod` means.
  */
 export const platform = detectPlatform(navigator.userAgent)
+
+/**
+ * Reads and changes the address of the page in the browser.
+ */
+const browserLocation: LocationPort = {
+  getHash: () => window.location.hash,
+  setHash: (hash) => {
+    window.location.hash = hash
+  },
+  onChange: (listener) => {
+    window.addEventListener('hashchange', listener)
+    return () => window.removeEventListener('hashchange', listener)
+  },
+}
+
+/**
+ * Tracks which page is showing.
+ */
+export const router = createRouter(browserLocation)

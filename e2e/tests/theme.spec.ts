@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('starts in the gothic theme with its tokens applied', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/settings')
 
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'gothic')
   const applied = await page.evaluate(() => ({
@@ -19,7 +19,7 @@ test('starts in the gothic theme with its tokens applied', async ({ page }) => {
 })
 
 test('switches to the high-contrast theme from the theme selector', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/settings')
 
   await page.getByLabel('Theme', { exact: true }).selectOption('high-contrast')
 

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('remembers the chosen theme after the page is reloaded', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/settings')
   await page.getByLabel('Theme', { exact: true }).selectOption('high-contrast')
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'high-contrast')
 
@@ -29,7 +29,7 @@ test('follows the system contrast setting while the theme is automatic', async (
 })
 
 test('announces messages through the live region', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/design')
 
   await page.getByRole('button', { name: 'Announce something' }).click()
 
@@ -39,7 +39,7 @@ test('announces messages through the live region', async ({ page }) => {
 test('shows a notice with an Undo action, announces it, and removes it when the action runs', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#/design')
 
   await page.getByRole('button', { name: /Show a notice with Undo/ }).click()
 
@@ -54,7 +54,7 @@ test('shows a notice with an Undo action, announces it, and removes it when the 
 })
 
 test('lets a notice be dismissed, and opens one from its keyboard shortcut', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#/design')
 
   await page.keyboard.press('Alt+Shift+N')
 

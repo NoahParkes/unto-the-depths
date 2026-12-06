@@ -1,23 +1,67 @@
 <script lang="ts">
-  import { CURRENT_SCHEMA_VERSION } from '@utd/core'
-  import { commands, platform, settings } from './app/services.ts'
-  import { settingsState } from './app/state.svelte.ts'
+  import { tick } from 'svelte'
+  import { commands, platform, router, settings } from './app/services.ts'
+  import { routerState, settingsState } from './app/state.svelte.ts'
   import { shouldHandleKey } from './commands/keyboard.ts'
   import LiveRegion from './lib/LiveRegion.svelte'
   import NoticeList from './lib/NoticeList.svelte'
-  import ShellDemo from './lib/ShellDemo.svelte'
-  import TokenGallery from './lib/TokenGallery.svelte'
+  import SiteHeader from './lib/SiteHeader.svelte'
+  import DesignPage from './pages/DesignPage.svelte'
+  import EditorPage from './pages/EditorPage.svelte'
+  import LibraryPage from './pages/LibraryPage.svelte'
+  import NotFoundPage from './pages/NotFoundPage.svelte'
+  import SettingsPage from './pages/SettingsPage.svelte'
+  import TemplatesPage from './pages/TemplatesPage.svelte'
+  import { moveFocusToMainHeading, shouldMoveFocus } from './router/focus.ts'
+  import { NAV_ITEMS } from './router/navigation.ts'
+  import { pageTitle, routeToHash, type Route } from './router/routes.ts'
   import { SETTINGS_STORAGE_KEY } from './settings/constants.ts'
   import { resolveTheme } from './settings/settings.ts'
 
-  const title = 'Unto the Depths'
   const contrastQuery = window.matchMedia('(prefers-contrast: more)')
   let prefersMoreContrast = $state(contrastQuery.matches)
+  let mainElement = $state<HTMLElement>()
+  let previousRoute: Route | undefined
 
+  const route = $derived(routerState.current)
   const themeId = $derived(resolveTheme(settingsState.current.theme, prefersMoreContrast))
+
+  /**
+   * Moves focus to the main content when the skip link is used. The link keeps a real address, but
+   * following it would change the page's hash, which the router would read as an unknown page.
+   *
+   * @param event The click on the skip link.
+   */
+  function skipToMain(event: MouseEvent): void {
+    event.preventDefault()
+    mainElement?.focus()
+  }
 
   $effect(() => {
     document.documentElement.dataset['theme'] = themeId
+  })
+
+  $effect(() => {
+    const current = route
+    const before = previousRoute
+    previousRoute = current
+    document.title = pageTitle(current)
+    if (!shouldMoveFocus(before, current)) return
+    void tick().then(() => moveFocusToMainHeading())
+  })
+
+  $effect(() => {
+    const removers = NAV_ITEMS.map((item) =>
+      commands.register({
+        id: `navigate.${item.id}`,
+        group: 'Navigation',
+        label: `Go to ${item.label}`,
+        run: () => router.navigate(item.route),
+      }),
+    )
+    return () => {
+      for (const remove of removers) remove()
+    }
   })
 
   $effect(() => {
@@ -51,12 +95,24 @@
   })
 </script>
 
-<main>
-  <h1>{title}</h1>
-  <p>Under construction.</p>
-  <p>Document schema version: {CURRENT_SCHEMA_VERSION}</p>
-  <TokenGallery />
-  <ShellDemo />
+<a class="skip-link" href={routeToHash(route)} onclick={skipToMain}>Skip to main content</a>
+
+<SiteHeader {route} />
+
+<main id="main" tabindex="-1" bind:this={mainElement}>
+  {#if route.name === 'library'}
+    <LibraryPage />
+  {:else if route.name === 'templates'}
+    <TemplatesPage />
+  {:else if route.name === 'settings'}
+    <SettingsPage />
+  {:else if route.name === 'design'}
+    <DesignPage />
+  {:else if route.name === 'editor'}
+    <EditorPage {route} />
+  {:else}
+    <NotFoundPage path={route.path} />
+  {/if}
 </main>
 
 <NoticeList />
@@ -65,5 +121,11 @@
 <style>
   main {
     padding: var(--space-5);
+    max-width: 60rem;
+    margin-inline: auto;
+  }
+
+  main:focus-visible {
+    outline: none;
   }
 </style>
