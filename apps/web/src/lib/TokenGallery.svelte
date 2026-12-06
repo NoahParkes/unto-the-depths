@@ -1,13 +1,20 @@
 <script lang="ts">
-  import { cssVariableName } from '../theme/css'
-  import { DEFAULT_THEME_ID, THEMES, type ThemeId } from '../theme/themes'
-  import { COLOR_ROLES } from '../theme/tokens'
+  import { settings } from '../app/services.ts'
+  import { settingsState } from '../app/state.svelte.ts'
+  import { cssVariableName } from '../theme/css.ts'
+  import { THEME_PREFERENCES } from '../settings/constants.ts'
+  import { THEMES } from '../theme/themes.ts'
+  import { COLOR_ROLES } from '../theme/tokens.ts'
 
-  let themeId = $state<ThemeId>(DEFAULT_THEME_ID)
-
-  $effect(() => {
-    document.documentElement.dataset['theme'] = themeId
-  })
+  /**
+   * Saves the theme the person chose in the selector.
+   *
+   * @param event The change event of the selector.
+   */
+  function choose(event: Event & { currentTarget: HTMLSelectElement }): void {
+    const choice = THEME_PREFERENCES.find((preference) => preference === event.currentTarget.value)
+    if (choice !== undefined) settings.update({ theme: choice })
+  }
 </script>
 
 <section aria-labelledby="gallery-heading">
@@ -16,7 +23,8 @@
 
   <div class="picker">
     <label for="theme-select">Theme</label>
-    <select id="theme-select" bind:value={themeId}>
+    <select id="theme-select" value={settingsState.current.theme} onchange={choose}>
+      <option value="auto">Match system contrast</option>
       {#each THEMES as theme (theme.id)}
         <option value={theme.id}>{theme.label}</option>
       {/each}
