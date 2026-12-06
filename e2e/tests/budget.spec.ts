@@ -3,14 +3,16 @@ import { expect, test, type Response } from '@playwright/test'
 
 /**
  * The most the first load may download, in bytes after gzip compression, which is what a hosting
- * service sends. These start generous and are tightened once the real sizes are known: lower a
- * figure whenever the app comes in well under it, and treat a rise as something to explain.
+ * service sends. Each limit is about 30% above the size measured when the budget was set (a
+ * document of 1.2 kB, scripts of 27.3 kB, styles of 1.3 kB). A rise that trips a limit should be
+ * explained, not just allowed: either something was imported by accident, or the app has grown
+ * on purpose and the limit should be raised in the same commit, with the reason in its message.
  */
 const BUDGET = {
-  document: 12 * 1024,
-  script: 140 * 1024,
-  stylesheet: 12 * 1024,
-  total: 160 * 1024,
+  document: 3 * 1024,
+  script: 36 * 1024,
+  stylesheet: 3 * 1024,
+  total: 40 * 1024,
 } as const
 
 /**
