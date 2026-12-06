@@ -74,7 +74,7 @@ export type BackendFactory = () => LibraryBackend | Promise<LibraryBackend>
  * @param title The dungeon's title. Defaults to the ID.
  * @returns A record fixture.
  */
-function makeRecord(id: string, revision: number, title: string = id): DungeonRecord {
+export function makeRecord(id: string, revision: number, title: string = id): DungeonRecord {
   return {
     dungeon: makeDungeon(id, title),
     revision,
@@ -151,6 +151,22 @@ export function runBackendContract(label: string, createBackend: BackendFactory)
       await backend.put(record, summariseRecord(record), undefined)
       await backend.delete('a')
       expect(await backend.put(record, summariseRecord(record), undefined)).toBe(true)
+    })
+
+    it('lets only one of two simultaneous writers succeed', async () => {
+      const backend = await createBackend()
+      const first = makeRecord('a', 1, 'First')
+      const second = makeRecord('a', 1, 'Second')
+
+      const results = await Promise.all([
+        backend.put(first, summariseRecord(first), undefined),
+        backend.put(second, summariseRecord(second), undefined),
+      ])
+
+      expect(results.filter(Boolean)).toHaveLength(1)
+      const winner = results[0] === true ? first : second
+      expect(await backend.get('a')).toEqual(winner)
+      expect(await backend.summaries()).toEqual([summariseRecord(winner)])
     })
   })
 }
@@ -375,6 +391,25 @@ export function runLibraryStoreContract(label: string, createStore: StoreFactory
         () => store.remove('ghost'),
       ]
       for (const action of actions) await expectStoreError(action(), 'not-found')
+    })
+
+    it('lets only one of two simultaneous saves from the same revision succeed', async () => {
+      const { store } = await setup()
+      await store.create(makeDungeon('a'))
+
+      const outcomes = await Promise.allSettled([
+        store.save('a', makeDungeon('a', 'One'), 1),
+        store.save('a', makeDungeon('a', 'Two'), 1),
+      ])
+
+      const failures = outcomes.filter(
+        (outcome): outcome is PromiseRejectedResult => outcome.status === 'rejected',
+      )
+      expect(outcomes.filter((outcome) => outcome.status === 'fulfilled')).toHaveLength(1)
+      expect(failures).toHaveLength(1)
+      expect(failures[0]?.reason).toBeInstanceOf(StoreError)
+      expect(failures[0]?.reason).toMatchObject({ code: 'conflict' })
+      expect((await store.load('a')).revision).toBe(2)
     })
   })
 }
