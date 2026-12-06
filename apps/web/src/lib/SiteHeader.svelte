@@ -2,10 +2,11 @@
   import { NAV_ITEMS, isCurrentNavItem } from '../router/navigation.ts'
   import { APP_NAME, routeToHash, type Route } from '../router/routes.ts'
 
-  let { route }: { route: Route } = $props()
+  let { route, onskip }: { route: Route; onskip: (event: MouseEvent) => void } = $props()
 </script>
 
 <header>
+  <a class="skip-link" href={routeToHash(route)} onclick={onskip}>Skip to main content</a>
   <a class="brand" href={routeToHash({ name: 'library' })}>{APP_NAME}</a>
   <nav aria-label="Main">
     <ul>

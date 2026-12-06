@@ -14,7 +14,7 @@
   import TemplatesPage from './pages/TemplatesPage.svelte'
   import { moveFocusToMainHeading, shouldMoveFocus } from './router/focus.ts'
   import { NAV_ITEMS } from './router/navigation.ts'
-  import { pageTitle, routeToHash, type Route } from './router/routes.ts'
+  import { pageTitle, type Route } from './router/routes.ts'
   import { SETTINGS_STORAGE_KEY } from './settings/constants.ts'
   import { resolveTheme } from './settings/settings.ts'
 
@@ -95,9 +95,7 @@
   })
 </script>
 
-<a class="skip-link" href={routeToHash(route)} onclick={skipToMain}>Skip to main content</a>
-
-<SiteHeader {route} />
+<SiteHeader {route} onskip={skipToMain} />
 
 <main id="main" tabindex="-1" bind:this={mainElement}>
   {#if route.name === 'library'}
