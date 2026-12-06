@@ -13,9 +13,7 @@ import { CURRENT_SCHEMA_VERSION } from '../schema/version'
 type Connection = readonly [number, number]
 
 /**
- * Every connection between rooms in the module, by room number, as read from its printed signs.
- * It contains a loop of five rooms (1, 2, 4, 7 and 6), which cannot be drawn on a grid where
- * connected rooms must be neighbours, so {@link ECHOING_CISTERN_OMITTED} lists the one left out.
+ * Every connection between rooms in the module, by room number. The fixture draws all of them.
  */
 export const ECHOING_CISTERN_CONNECTIONS: readonly Connection[] = [
   [1, 2],
@@ -23,31 +21,16 @@ export const ECHOING_CISTERN_CONNECTIONS: readonly Connection[] = [
   [1, 6],
   [2, 3],
   [2, 4],
-  [4, 7],
+  [4, 5],
   [4, 10],
   [5, 8],
   [5, 11],
   [6, 7],
+  [7, 8],
   [8, 9],
   [9, 12],
   [10, 12],
 ]
-
-/**
- * The connections that the fixture leaves out because they cannot be drawn on the grid.
- */
-export const ECHOING_CISTERN_OMITTED: readonly Connection[] = [[4, 7]]
-
-/**
- * Returns the connections that the fixture draws: all of them except the omitted ones.
- *
- * @returns The connections as pairs of room numbers.
- */
-export function getEchoingCisternDrawnConnections(): Connection[] {
-  return ECHOING_CISTERN_CONNECTIONS.filter(
-    ([a, b]) => !ECHOING_CISTERN_OMITTED.some(([x, y]) => x === a && y === b),
-  )
-}
 
 /**
  * Builds a check.
@@ -207,10 +190,11 @@ function passage(a: number, b: number, signA = '', signB = ''): Passageway {
 }
 
 /**
- * Builds the Echoing Cistern, a First Day dungeon of twelve rooms, as a dungeon document. Names,
- * numbers, flags, check targets and item statistics follow the module, but descriptions are short
- * summaries in other words, so this tests structure and does not reproduce the published text.
- * A new object is returned on every call.
+ * Builds the Echoing Cistern, a First Day dungeon of twelve rooms, as a dungeon document, laid out
+ * on the grid as on the module's map. Names, numbers, flags, check targets and item statistics follow
+ * the module, but descriptions are short summaries in other words, so this tests structure and does
+ * not reproduce the published text. Where the module prints a sign at only one end of a connection,
+ * the other end's sign is left empty. A new object is returned on every call.
  *
  * @returns The dungeon, with rooms `r1` to `r12` numbered in that order.
  */
@@ -281,7 +265,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Highboots Hideout',
       "A smugglers' den: an old workshop with a note board, a chest and empty weapon racks.",
       true,
-      { col: 1, row: -1 },
+      { col: 2, row: 0 },
       [
         detail(
           '3a',
@@ -314,7 +298,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Boiler Room',
       'A neglected but working boiler rattles under pressure and lights the room orange; a skeleton lies before it.',
       false,
-      { col: 2, row: 0 },
+      { col: 1, row: -2 },
       [
         roomTrap(
           '4a',
@@ -347,7 +331,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'River of Filth',
       'Waist-high sewage pours in through a grate on the north wall and runs south over a ledge.',
       true,
-      { col: 0, row: 1 },
+      { col: 0, row: -2 },
       [
         encounter(
           '5a',
@@ -407,6 +391,15 @@ export function createEchoingCisternFixture(): Dungeon {
           item('6c.1', 'spare incense', { value: 1 }),
         ]),
         detail('6d', 'Torches', 'Two burning torches flank the fountain and can be taken.'),
+        detail(
+          '6e',
+          'Pipe to the Harbour',
+          'The passage drains south into a huge pipe that drops back into the harbour; a shortbow and a smoking pipe rest on a dry stone.',
+          [
+            item('6e.1', 'shortbow', { text: 'd8, missile 8, two-handed, confer slow 4' }),
+            item('6e.2', 'sewer dwarf pipe', { text: 'flakeleaf grants fortified 2 (lasting)' }),
+          ],
+        ),
       ],
     ),
     room(
@@ -436,7 +429,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Western Passage',
       'Three alcoves feed streams into a passage with a partly collapsed wall and a plank crossing north.',
       true,
-      { col: 0, row: 2 },
+      { col: -1, row: -2 },
       [
         detail(
           '8a',
@@ -471,7 +464,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Crumbling Stairwell',
       'A broken stair and a cage of corpses fill the chamber; stairs go south and a passage leads east.',
       true,
-      { col: 1, row: 2 },
+      { col: -1, row: -4 },
       [
         encounter(
           '9a',
@@ -506,7 +499,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Splintering Bridge',
       'Loose planks lie across a stretch of sewer channel, some already swept away.',
       true,
-      { col: 2, row: 1 },
+      { col: 1, row: -3 },
       [
         roomTrap('10a', 'Rotten Planks', 3, 'Close inspection shows the planks are rotting.', [
           step(
@@ -537,7 +530,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Desolate Rocks',
       'A pile of slimy ruined stone where the sewer ducts meet, reached only by being swept here.',
       true,
-      { col: -1, row: 1 },
+      { col: 0, row: -3 },
       [
         detail('11a', 'Corpse', 'A headless body has a greatsword strapped to its back.', [
           {
@@ -555,7 +548,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Echoing Cistern',
       'A vaulted chamber glows green around a pool where a siren sings to an enthralled crowd of rats.',
       false,
-      { col: 2, row: 2 },
+      { col: 1, row: -4 },
       [
         encounter(
           '12a',
@@ -597,16 +590,12 @@ export function createEchoingCisternFixture(): Dungeon {
       1,
       5,
       'The strongest current flows in from the north, and rushing water can be heard.',
-      'Rapid water drops down a steep slope toward a grate.',
+      'Rapid water tumbles down a steep slope toward a grate.',
     ),
-    passage(
-      1,
-      6,
-      'Incense and the chittering of rats come from the west tunnel.',
-      'Water drains south through a huge pipe that opens onto the harbour.',
-    ),
+    passage(1, 6, 'Incense and the chittering of rats come from the west tunnel.'),
     passage(2, 3),
     passage(2, 4, 'Stairs lead north toward flickering light and the groan of machinery.'),
+    passage(4, 5, 'The sound of roaring water comes from the western exit.'),
     passage(
       4,
       10,
@@ -626,6 +615,7 @@ export function createEchoingCisternFixture(): Dungeon {
       'Dark water runs down slick steps to the north, and bats squeak ahead.',
       'Water runs down slick steps to the south, past flickering torchlight.',
     ),
+    passage(7, 8, 'Water splatters down stone steps from the dark to the north.'),
     passage(
       8,
       9,
