@@ -79,3 +79,15 @@ export function applyPatch<T extends object, K extends keyof T>(
   // The result has the target's fields apart from the changes, which callers confirm with a schema check.
   return result as unknown as T
 }
+
+/**
+ * Returns whether a value is an object that can be read as a table of fields: not null, not an
+ * array and not a function. Untrusted input, such as parsed JSON, is checked with this before its
+ * fields are read.
+ *
+ * @param value The value to test.
+ * @returns True if the value is a non-null, non-array object.
+ */
+export function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}

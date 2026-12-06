@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { applyPatch, getOwn, omitKeys } from './records'
+import { applyPatch, getOwn, isRecord, omitKeys } from './records'
 import { deepFreeze } from '../testing/freeze'
 
 const TABLE: Record<string, number> = { a: 1, b: 2 }
@@ -69,5 +69,18 @@ describe('applyPatch', () => {
     const target = { name: 'a', note: 'x' }
     const untyped = { name: 'a', note: null }
     expect(applyPatch(target, untyped, ['name'])).toBe(target)
+  })
+})
+
+describe('isRecord', () => {
+  it('accepts objects', () => {
+    expect(isRecord({})).toBe(true)
+    expect(isRecord({ a: 1 })).toBe(true)
+  })
+
+  it('rejects null, arrays, functions and primitives', () => {
+    for (const value of [null, undefined, [], [1], () => 1, 'text', 42, true]) {
+      expect(isRecord(value)).toBe(false)
+    }
   })
 })
