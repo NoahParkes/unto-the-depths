@@ -1,10 +1,17 @@
-import type { TimerPort } from '@utd/core'
+import {
+  createLibraryStore,
+  createRandomIdGenerator,
+  type FillRandomBytes,
+  type TimerPort,
+} from '@utd/core'
 import { createAnnouncer } from '../announce/announcer.ts'
 import { createNoticeStore } from '../announce/notices.ts'
 import { createCommandRegistry } from '../commands/registry.ts'
 import { detectPlatform } from '../commands/shortcuts.ts'
 import { createSettingsStore, type KeyValueStorage } from '../settings/settingsStore.ts'
 import { createRouter, type LocationPort } from '../router/router.ts'
+import { createIdbBackend } from '@utd/store-idb'
+import { createLibraryService } from '../library/libraryService.ts'
 
 /**
  * Timers backed by the browser.
@@ -74,3 +81,25 @@ const browserLocation: LocationPort = {
  * Tracks which page is showing.
  */
 export const router = createRouter(browserLocation)
+
+/**
+ * Fills bytes with random values from the browser. The core only ever allocates plain
+ * `ArrayBuffer`-backed arrays, which is what the browser's function accepts, but the core's type
+ * is the general one, so the narrower type is stated here.
+ *
+ * @param bytes The bytes to fill.
+ * @returns The same bytes.
+ */
+const fillRandomBytes: FillRandomBytes = (bytes) => {
+  crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>)
+  return bytes
+}
+
+/**
+ * The library of dungeons, kept in the browser's IndexedDB. The database is opened on first use.
+ */
+export const library = createLibraryService({
+  store: createLibraryStore(createIdbBackend(), () => Date.now()),
+  newId: createRandomIdGenerator(fillRandomBytes),
+  notices,
+})

@@ -1,5 +1,5 @@
 import { reactive } from '../lib/reactive.svelte.ts'
-import { announcer, notices, router, settings } from './services.ts'
+import { announcer, library, notices, router, settings } from './services.ts'
 
 /**
  * The settings, readable from components.
@@ -31,4 +31,12 @@ export const noticesState = reactive(
 export const routerState = reactive(
   () => router.current(),
   (notify) => router.subscribe(notify),
+)
+
+/**
+ * The library's lists and status, readable from components.
+ */
+export const libraryState = reactive(
+  () => library.state(),
+  (notify) => library.subscribe(notify),
 )

@@ -77,6 +77,29 @@ code {
   top: var(--space-3);
 }
 
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--target-min);
+  padding: 0 var(--space-4);
+  background: var(--color-surface-sunken);
+  color: var(--color-text);
+  border: var(--border-width-strong) solid var(--color-border-strong);
+  border-radius: var(--radius);
+  font: inherit;
+  cursor: pointer;
+}
+
+.btn-primary {
+  background: var(--color-accent);
+  color: var(--color-text-on-accent);
+}
+
+.btn-danger {
+  border-color: var(--color-danger);
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

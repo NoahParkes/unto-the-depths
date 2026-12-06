@@ -215,6 +215,9 @@ importers:
       '@utd/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@utd/store-idb':
+        specifier: workspace:*
+        version: link:../../packages/store-idb
     devDependencies:
       '@sveltejs/vite-plugin-svelte':
         specifier: ^7.3.2
