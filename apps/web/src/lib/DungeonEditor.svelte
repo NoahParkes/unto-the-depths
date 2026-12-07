@@ -5,6 +5,7 @@
   import { saveStatusText } from '../editor/saveStatusText.ts'
   import { describeRooms } from '../library/labels.ts'
   import DungeonMap from './DungeonMap.svelte'
+  import RoomPanel from './RoomPanel.svelte'
 
   let { session }: { session: EditorSession } = $props()
 
@@ -128,8 +129,13 @@
   </section>
 {/if}
 
-<h2>Map</h2>
-<DungeonMap {session} {editor} />
+<div class="workspace">
+  <div class="map-column">
+    <h2>Map</h2>
+    <DungeonMap {session} {editor} />
+  </div>
+  <RoomPanel {session} {editor} />
+</div>
 
 <style>
   .toolbar {
@@ -157,5 +163,18 @@
     padding: var(--space-4);
     margin-bottom: var(--space-4);
     max-width: 40rem;
+  }
+
+  .workspace {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-5);
+    align-items: start;
+  }
+
+  @media (min-width: 64rem) {
+    .workspace {
+      grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
+    }
   }
 </style>

@@ -7,14 +7,14 @@ import { expect, test, type Response } from '@playwright/test'
  * should be explained, not just allowed: either something was imported by accident, or the app has
  * grown on purpose and the limit should be raised in the same commit, with the reason in its message.
  *
- * Measured with the map and the editor session in place: a document of 1.2 kB, scripts of 67.2 kB
- * and styles of 2.1 kB, 70.5 kB in all. Each limit is about 20% above that.
+ * Measured with the room panel in place: a document of 1.2 kB, scripts of 73.5 kB and styles of
+ * 2.4 kB, 77.1 kB in all. Each limit is about 20% above that.
  */
 const BUDGET = {
   document: 2 * 1024,
-  script: 80 * 1024,
+  script: 90 * 1024,
   stylesheet: 3 * 1024,
-  total: 85 * 1024,
+  total: 93 * 1024,
 } as const
 
 /**
