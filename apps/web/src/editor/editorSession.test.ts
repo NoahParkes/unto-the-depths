@@ -4,6 +4,7 @@ import {
   createMemoryBackend,
   createSequentialIdGenerator,
   updateDungeon,
+  updateRoom,
 } from '@utd/core'
 import { createFakeTimers, createTestClock } from '@utd/core/testing'
 import { describe, expect, it } from 'vitest'
@@ -241,5 +242,117 @@ describe('createEditorSession', () => {
     session.dispose()
     session.addRoom('W')
     expect(afterDispose).toBe(0)
+  })
+})
+
+describe('editing the selected room', () => {
+  it('applies a command to the selected room', async () => {
+    const { session } = await setup()
+
+    const changed = session.edit('Edit room title', (dungeon, roomId) =>
+      updateRoom(dungeon, roomId, { title: 'Crossroads' }),
+    )
+
+    expect(changed).toBe(true)
+    expect(session.state().dungeon.rooms['d-2']?.title).toBe('Crossroads')
+    expect(session.state().undoLabel).toBe('Edit room title')
+  })
+
+  it('merges a run of edits with the same key into one undo step, and keeps different keys apart', async () => {
+    const { session } = await setup()
+    for (const title of ['A', 'Ab', 'Abc']) {
+      session.edit('Edit room title', (d, id) => updateRoom(d, id, { title }), {
+        coalesceKey: 'room-title',
+      })
+    }
+    session.edit('Edit room description', (d, id) => updateRoom(d, id, { description: 'Damp.' }), {
+      coalesceKey: 'room-description',
+    })
+
+    session.undo()
+    expect(session.state().dungeon.rooms['d-2']).toMatchObject({ title: 'Abc', description: '' })
+
+    session.undo()
+    expect(session.state().dungeon.rooms['d-2']?.title).toBe('')
+    expect(session.state().canUndo).toBe(false)
+  })
+
+  it('records nothing when the command changes nothing', async () => {
+    const { session } = await setup()
+
+    const changed = session.edit('Edit room title', (d, id) => updateRoom(d, id, { title: '' }))
+
+    expect(changed).toBe(false)
+    expect(session.state().canUndo).toBe(false)
+  })
+
+  it('announces and drops a change the command refuses, and lets other errors through', async () => {
+    const { session, spoken } = await setup()
+
+    const changed = session.edit('Break', () => {
+      throw new RangeError('Nope')
+    })
+
+    expect(changed).toBe(false)
+    expect(spoken.at(-1)).toEqual(['That change could not be made. Nope', 'assertive'])
+    expect(() =>
+      session.edit('Crash', () => {
+        throw new Error('Bug')
+      }),
+    ).toThrow('Bug')
+  })
+
+  it('announces after an edit when asked to', async () => {
+    const { session, spoken } = await setup()
+
+    session.edit('Make room dark', (d, id) => updateRoom(d, id, { dark: true }), {
+      announce: 'Made the room dark.',
+    })
+
+    expect(spoken.at(-1)?.[0]).toBe('Made the room dark.')
+  })
+})
+
+describe('changing the room number', () => {
+  it('swaps numbers, and offers to undo when the entrance changes', async () => {
+    const { session, notices } = await setup()
+    session.addRoom('E')
+
+    const outcome = session.setRoomNumber(1)
+
+    expect(outcome.kind).toBe('moved')
+    expect(session.state().dungeon.roomOrder[0]).toBe('n-1')
+    expect(notices.at(-1)?.message).toContain('is now the entrance')
+    expect(notices.at(-1)?.action?.label).toBe('Undo')
+
+    notices.at(-1)?.action?.run()
+
+    expect(session.state().dungeon.roomOrder[0]).toBe('d-2')
+  })
+
+  it('limits a number above the room count, and says so', async () => {
+    const { session, notices } = await setup()
+    session.addRoom('E')
+    session.selectEntrance()
+
+    const outcome = session.setRoomNumber(9)
+
+    expect(outcome).toMatchObject({ kind: 'moved', number: 2, clamped: true })
+    expect(notices.at(-1)?.message).toContain('There are only 2 rooms')
+  })
+
+  it('rejects a number that is not a whole number of at least 1, and ignores the number it already has', async () => {
+    const { session, spoken } = await setup()
+    session.addRoom('E')
+
+    expect(session.setRoomNumber(0).kind).toBe('rejected')
+    expect(spoken.at(-1)).toEqual([
+      'A room number must be a whole number of at least 1.',
+      'assertive',
+    ])
+
+    const before = session.state().undoLabel
+    expect(session.setRoomNumber(2).kind).toBe('unchanged')
+    expect(session.state().undoLabel).toBe(before)
   })
 })

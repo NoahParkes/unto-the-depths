@@ -1,3 +1,4 @@
+import type { Command } from './registry.ts'
 import type { KeyEventLike } from './shortcuts.ts'
 
 /**
@@ -40,4 +41,19 @@ export function shouldHandleKey(event: KeyEventLike, target: KeyTargetLike | nul
   if (event.isComposing === true) return false
   if (!isTextEntryTarget(target)) return true
   return event.ctrlKey || event.metaKey || event.altKey
+}
+
+/**
+ * Decides whether a command whose shortcut was pressed may run. In a text field only commands that
+ * opt in may, so that keys such as the browser's own undo keep working while typing.
+ *
+ * @param command The command, or anything with its text-entry choice.
+ * @param target The element that had focus.
+ * @returns True if the command may run.
+ */
+export function commandMayRun(
+  command: Pick<Command, 'allowInTextEntry'>,
+  target: KeyTargetLike | null,
+): boolean {
+  return !isTextEntryTarget(target) || command.allowInTextEntry === true
 }

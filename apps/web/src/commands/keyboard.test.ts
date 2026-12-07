@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { isTextEntryTarget, shouldHandleKey } from './keyboard.ts'
+import { commandMayRun, isTextEntryTarget, shouldHandleKey } from './keyboard.ts'
 import type { KeyEventLike } from './shortcuts.ts'
 
 /**
@@ -52,5 +52,18 @@ describe('shouldHandleKey', () => {
   it('never handles presses made while an input method is composing text', () => {
     expect(shouldHandleKey(keyEvent({ isComposing: true }), page)).toBe(false)
     expect(shouldHandleKey(keyEvent({ isComposing: true, ctrlKey: true }), field)).toBe(false)
+  })
+})
+
+describe('commandMayRun', () => {
+  it('lets any command run outside a text field', () => {
+    expect(commandMayRun({}, page)).toBe(true)
+    expect(commandMayRun({}, null)).toBe(true)
+  })
+
+  it('lets only commands that opt in run inside a text field', () => {
+    expect(commandMayRun({}, field)).toBe(false)
+    expect(commandMayRun({ allowInTextEntry: false }, field)).toBe(false)
+    expect(commandMayRun({ allowInTextEntry: true }, field)).toBe(true)
   })
 })

@@ -2,7 +2,7 @@
   import { tick } from 'svelte'
   import { commands, platform, router, settings } from './app/services.ts'
   import { routerState, settingsState } from './app/state.svelte.ts'
-  import { shouldHandleKey } from './commands/keyboard.ts'
+  import { commandMayRun, shouldHandleKey } from './commands/keyboard.ts'
   import LiveRegion from './lib/LiveRegion.svelte'
   import NoticeList from './lib/NoticeList.svelte'
   import SiteHeader from './lib/SiteHeader.svelte'
@@ -86,7 +86,7 @@
       const target = event.target instanceof HTMLElement ? event.target : null
       if (!shouldHandleKey(event, target)) return
       const command = commands.findByKeyEvent(event, platform)
-      if (command === undefined) return
+      if (command === undefined || !commandMayRun(command, target)) return
       event.preventDefault()
       commands.run(command.id)
     }

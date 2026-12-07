@@ -14,6 +14,7 @@ import {
   redoEdit,
   redoLabel,
   requireRoom,
+  setRoomNumber,
   undoEdit,
   undoLabel,
   type AddRoomOutcome,
@@ -26,6 +27,7 @@ import {
   type IdGenerator,
   type LibraryStore,
   type SaveStatus,
+  type SetRoomNumberOutcome,
   type TimerPort,
 } from '@utd/core'
 import type { Politeness } from '../announce/announcer.ts'
@@ -91,6 +93,18 @@ export interface EditorSessionOptions {
 }
 
 /**
+ * Choices for one edit.
+ *
+ * @argument coalesceKey Marks the kind of edit. Consecutive edits with the same key, close in time,
+ * become one undo step, which is how a run of typing counts as one change.
+ * @argument announce Something to say to screen reader users after the edit.
+ */
+export interface EditOptions {
+  readonly coalesceKey?: string | undefined
+  readonly announce?: string | undefined
+}
+
+/**
  * One dungeon being edited: its history, its selection and its saving. It holds no interface code,
  * so everything the editor does can be tested without a browser.
  */
@@ -147,6 +161,30 @@ export interface EditorSession {
    * @returns What the command did.
    */
   deleteSelectedRoom(): DeleteRoomOutcome
+
+  /**
+   * Changes the selected room's dungeon with a command, recording one undo step. A change that does
+   * nothing is not recorded, and a change the command refuses is announced and dropped.
+   *
+   * @param label A short description, such as `Edit room title`, used for undo and redo.
+   * @param apply Runs the command on the dungeon and the selected room's ID, and returns the result.
+   * @param options Choices for the edit.
+   * @returns True if the dungeon changed.
+   */
+  edit(
+    label: string,
+    apply: (dungeon: Dungeon, roomId: Id) => Dungeon,
+    options?: EditOptions,
+  ): boolean
+
+  /**
+   * Gives the selected room a number, swapping with the room that has it. Says what happened, and
+   * offers to undo when the entrance changes.
+   *
+   * @param requested The number asked for.
+   * @returns What the command did.
+   */
+  setRoomNumber(requested: number): SetRoomNumberOutcome
 
   /**
    * Undoes the latest edit, and says what it was.
@@ -298,9 +336,10 @@ export function createEditorSession(options: EditorSessionOptions): EditorSessio
    * @param next The dungeon after the edit.
    * @param label A short description of the edit, used for undo and redo.
    * @param preferred The room to select afterwards, if it exists.
+   * @param coalesceKey Merges this edit into the previous one when both have the same key.
    */
-  function commit(next: Dungeon, label: string, preferred: Id): void {
-    history = recordEdit(history, next, { label, at: options.now() })
+  function commit(next: Dungeon, label: string, preferred: Id, coalesceKey?: string): void {
+    history = recordEdit(history, next, { label, at: options.now(), coalesceKey })
     selected = ensureSelection(next, preferred)
     autosave.schedule(next)
     rebuild()
@@ -456,6 +495,74 @@ export function createEditorSession(options: EditorSessionOptions): EditorSessio
     }
     return outcome
   }
+  /**
+   * Edits the selected room's dungeon with a command.
+   *
+   * @param label A short description of the edit.
+   * @param apply Runs the command.
+   * @param editOptions Choices for the edit.
+   * @returns True if the dungeon changed.
+   */
+  function edit(
+    label: string,
+    apply: (dungeon: Dungeon, roomId: Id) => Dungeon,
+    editOptions: EditOptions = {},
+  ): boolean {
+    const before = currentState(history)
+    let next: Dungeon
+    try {
+      next = apply(before, selected)
+    } catch (error) {
+      if (!(error instanceof RangeError)) throw error
+      announce(`That change could not be made. ${error.message}`, 'assertive')
+      return false
+    }
+    if (next === before) return false
+    commit(next, label, selected, editOptions.coalesceKey)
+    if (editOptions.announce !== undefined) announce(editOptions.announce)
+    return true
+  }
+
+  /**
+   * Gives the selected room a number.
+   *
+   * @param requested The number asked for.
+   * @returns What the command did.
+   */
+  function changeRoomNumber(requested: number): SetRoomNumberOutcome {
+    const result = setRoomNumber(currentState(history), selected, requested)
+    const outcome = result.outcome
+    if (outcome.kind === 'rejected') {
+      announce('A room number must be a whole number of at least 1.', 'assertive')
+      return outcome
+    }
+    if (outcome.kind === 'unchanged') return outcome
+
+    commit(result.dungeon, 'Change room number', selected)
+    const count = result.dungeon.roomOrder.length
+    const parts: string[] = []
+    if (outcome.clamped)
+      parts.push(`There are only ${count} rooms, so the number was set to ${outcome.number}.`)
+    parts.push(
+      `This room is now room ${outcome.number}. The room that was ${outcome.number} is now room ${outcome.previousNumber}.`,
+    )
+    if (outcome.entranceChanged) {
+      const entrance = requireRoom(result.dungeon, getEntranceId(result.dungeon))
+      parts.push(`Room 1, ${roomTitle(entrance)}, is now the entrance.`)
+    }
+    const message = parts.join(' ')
+    if (outcome.entranceChanged && options.notify !== undefined) {
+      options.notify({
+        kind: 'info',
+        message,
+        timeoutMs: DELETE_NOTICE_MS,
+        action: { label: 'Undo', run: undo },
+      })
+    } else {
+      announce(message)
+    }
+    return outcome
+  }
 
   /**
    * Loads the stored version and makes it the starting point.
@@ -496,6 +603,8 @@ export function createEditorSession(options: EditorSessionOptions): EditorSessio
     move,
     addRoom,
     deleteSelectedRoom,
+    edit,
+    setRoomNumber: changeRoomNumber,
     undo,
     redo,
     flush: () => autosave.flush(),

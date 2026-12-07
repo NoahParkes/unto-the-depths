@@ -17,6 +17,7 @@ import {
  * @argument group What it belongs to, such as `Room`, used to organise the palette.
  * @argument shortcut The keyboard shortcut, written as in {@link parseShortcut}, if it has one.
  * @argument isEnabled Whether it can be used right now. When it is missing, it always can.
+ * @argument allowInTextEntry Whether its shortcut also works while the cursor is in a text field. Leave it off for shortcuts such as undo, so the browser's own text undo works there.
  * @argument run What it does.
  */
 export interface Command {
@@ -26,6 +27,7 @@ export interface Command {
   readonly group: string
   readonly shortcut?: string | undefined
   readonly isEnabled?: (() => boolean) | undefined
+  readonly allowInTextEntry?: boolean | undefined
   readonly run: () => void
 }
 
