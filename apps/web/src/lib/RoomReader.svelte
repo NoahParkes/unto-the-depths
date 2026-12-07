@@ -1,8 +1,9 @@
 <script lang="ts">
   import { isFeatureEntry, type RoomView } from '@utd/core'
+  import { formatCreatures } from '../editor/creatureEdits.ts'
   import { describePart } from '../editor/panelLabels.ts'
 
-  let { view }: { view: RoomView } = $props()
+  let { view, tier }: { view: RoomView; tier: number } = $props()
 </script>
 
 {#if view.description.trim() !== ''}
@@ -21,11 +22,14 @@
             {#if entry.feature.title.trim() !== ''}<em>{entry.feature.title}.</em>{/if}
             {entry.feature.text}
             {#if entry.feature.kind === 'roomTrap'}Hidden {entry.feature.hidden}.{/if}
+            {#if entry.feature.kind === 'encounter' && entry.feature.creatures.length > 0}
+              Creatures: {formatCreatures(entry.feature.creatures)}.
+            {/if}
           </p>
           {#if entry.feature.parts.length > 0}
             <ul>
               {#each entry.feature.parts as part (part.id)}
-                <li>{describePart(part)}</li>
+                <li>{describePart(part, tier)}</li>
               {/each}
             </ul>
           {/if}

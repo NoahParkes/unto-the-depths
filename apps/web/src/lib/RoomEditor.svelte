@@ -18,8 +18,12 @@
   import { focusSoon } from './focusSoon.ts'
   import SignEditor from './SignEditor.svelte'
 
-  let { session, room, view }: { session: EditorSession; room: Room; view: RoomView } = $props()
-
+  let {
+    session,
+    room,
+    view,
+    tier,
+  }: { session: EditorSession; room: Room; view: RoomView; tier: number } = $props()
   /**
    * Adds a feature to the room and puts focus in its title.
    *
@@ -92,7 +96,7 @@
     {#each view.entries as entry (isFeatureEntry(entry) ? entry.feature.id : entry.passageId)}
       <li>
         {#if isFeatureEntry(entry)}
-          <FeatureEditor {session} {room} {entry} />
+          <FeatureEditor {session} {room} {entry} {tier} />
         {:else}
           <SignEditor {session} {room} {entry} />
         {/if}

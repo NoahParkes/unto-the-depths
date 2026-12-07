@@ -1,9 +1,11 @@
 <script lang="ts">
   import { movePart, removePart, updatePart, type Part, type PartPatch } from '@utd/core'
   import { announcer } from '../app/services.ts'
+  import { newCheck } from '../editor/checkEdits.ts'
   import type { EditorSession } from '../editor/editorSession.ts'
   import { partMoveTarget } from '../editor/featureMoves.ts'
   import { PART_LABELS } from '../editor/panelLabels.ts'
+  import CheckEditor from './CheckEditor.svelte'
   import NumberField from './fields/NumberField.svelte'
   import TextField from './fields/TextField.svelte'
   import { focusSoon } from './focusSoon.ts'
@@ -15,6 +17,7 @@
     part,
     index,
     count,
+    tier,
   }: {
     session: EditorSession
     featureId: string
@@ -22,6 +25,7 @@
     part: Part
     index: number
     count: number
+    tier: number
   } = $props()
 
   const label = $derived(`${PART_LABELS[part.kind]} ${index + 1} of ${count}`)
@@ -75,7 +79,7 @@
 </script>
 
 <div class="part" role="group" aria-label={label}>
-  {#if part.kind === 'note' || part.kind === 'trigger' || part.kind === 'effect' || part.kind === 'disarm'}
+  {#if part.kind === 'note'}
     <TextField
       id="part-{part.id}-first"
       label={PART_LABELS[part.kind]}
@@ -83,7 +87,55 @@
       value={part.text}
       oninput={(text) => patch({ text }, 'part-text')}
     />
-  {:else if part.kind === 'item'}
+  {:else if part.kind === 'trigger' || part.kind === 'effect' || part.kind === 'disarm'}
+    <TextField
+      id="part-{part.id}-first"
+      label={PART_LABELS[part.kind]}
+      multiline
+      value={part.text}
+      oninput={(text) => patch({ text }, 'part-text')}
+    />
+    {#if part.check === undefined}
+      <button
+        type="button"
+        class="btn"
+        aria-label="Add a check to {label} {where}"
+        onclick={() => patch({ check: newCheck() })}
+      >
+        Add a check
+      </button>
+    {:else}
+      <CheckEditor
+        idPrefix="part-{part.id}"
+        check={part.check}
+        {tier}
+        onchange={(check) => patch({ check })}
+      />
+      <button
+        type="button"
+        class="btn btn-danger"
+        aria-label="Remove check from {label} {where}"
+        onclick={() => patch({ check: null })}
+      >
+        Remove check
+      </button>
+    {/if}
+  {:else if part.kind === 'check'}
+    <CheckEditor
+      idPrefix="part-{part.id}"
+      abilityId="part-{part.id}-first"
+      check={part.check}
+      {tier}
+      onchange={(check) => patch({ check })}
+    />
+    <TextField
+      id="part-{part.id}-text"
+      label="Description (optional)"
+      multiline
+      value={part.text ?? ''}
+      oninput={(text) => patch({ text: text === '' ? null : text }, 'part-text')}
+    />
+  {:else}
     <TextField
       id="part-{part.id}-first"
       label="Name"
@@ -104,8 +156,6 @@
       optional
       onchange={(value) => patch({ value: value ?? null })}
     />
-  {:else}
-    <p class="muted">A check is attached. Checks cannot be edited yet, but they are kept.</p>
   {/if}
 
   <div class="buttons">
@@ -151,9 +201,5 @@
     display: flex;
     flex-wrap: wrap;
     gap: var(--space-2);
-  }
-
-  .muted {
-    color: var(--color-text-muted);
   }
 </style>

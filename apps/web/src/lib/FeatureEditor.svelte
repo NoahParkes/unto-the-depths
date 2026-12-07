@@ -1,5 +1,6 @@
 <script lang="ts">
   import {
+    PART_KINDS,
     addPart,
     moveFeature,
     removeFeature,
@@ -12,15 +13,20 @@
   import { announcer, newId } from '../app/services.ts'
   import type { EditorSession } from '../editor/editorSession.ts'
   import { featureMoveTarget } from '../editor/featureMoves.ts'
-  import { EDITABLE_PART_KINDS, PART_LABELS } from '../editor/panelLabels.ts'
+  import { PART_LABELS } from '../editor/panelLabels.ts'
+  import CreatureList from './CreatureList.svelte'
   import CheckField from './fields/CheckField.svelte'
   import NumberField from './fields/NumberField.svelte'
   import TextField from './fields/TextField.svelte'
   import { focusSoon } from './focusSoon.ts'
   import PartEditor from './PartEditor.svelte'
 
-  let { session, room, entry }: { session: EditorSession; room: Room; entry: FeatureEntry } =
-    $props()
+  let {
+    session,
+    room,
+    entry,
+    tier,
+  }: { session: EditorSession; room: Room; entry: FeatureEntry; tier: number } = $props()
 
   const feature = $derived(entry.feature)
   const heading = $derived(`${entry.letter}. ${entry.label ?? 'Detail'}`)
@@ -125,6 +131,13 @@
       checked={feature.trapped}
       onchange={(trapped) => patch({ trapped })}
     />
+  {:else}
+    <CreatureList
+      featureId={feature.id}
+      featureLetter={entry.letter}
+      creatures={feature.creatures}
+      onchange={(creatures) => patch({ creatures })}
+    />
   {/if}
 
   {#each feature.parts as part, index (part.id)}
@@ -135,11 +148,12 @@
       {part}
       {index}
       count={feature.parts.length}
+      {tier}
     />
   {/each}
 
   <div class="buttons" role="group" aria-label="Add a part to feature {entry.letter}">
-    {#each EDITABLE_PART_KINDS as kind (kind)}
+    {#each PART_KINDS as kind (kind)}
       <button
         type="button"
         class="btn"

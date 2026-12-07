@@ -4,7 +4,7 @@ import { expect, type Page } from '@playwright/test'
  * What the keyboard focus is on, and how it is drawn.
  *
  * @argument id The start of the element's markup, which tells elements apart.
- * @argument label The element's accessible label or text.
+ * @argument label The element's accessible label, its field label, or its text.
  * @argument outlineStyle The computed outline style, where `none` means no ring is drawn.
  * @argument outlineWidth The computed outline width in pixels.
  */
@@ -17,7 +17,8 @@ export interface TabStop {
 
 /**
  * Counts the elements a person can reach by pressing Tab: links, buttons and form controls that are
- * enabled, drawn and not removed from the tab order.
+ * enabled, drawn, and not hidden, including by being inside a closed disclosure, and not removed
+ * from the tab order.
  *
  * @param page The page to inspect.
  * @returns The number of tab stops.
@@ -34,7 +35,8 @@ export async function countTabStops(page: Page): Promise<number> {
           !element.hasAttribute('disabled') &&
           element.tabIndex >= 0 &&
           element.getClientRects().length > 0 &&
-          getComputedStyle(element).visibility !== 'hidden',
+          getComputedStyle(element).visibility !== 'hidden' &&
+          element.checkVisibility(),
       ).length,
   )
 }
@@ -51,13 +53,38 @@ export async function describeFocus(page: Page): Promise<TabStop> {
     if (element === null || element === document.body) {
       return { id: '', label: '(nothing has focus)', outlineStyle: 'none', outlineWidth: 0 }
     }
+    const fieldLabel =
+      'labels' in element
+        ? (element as HTMLInputElement).labels?.[0]?.textContent?.trim()
+        : undefined
     const style = getComputedStyle(element)
     return {
-      id: element.outerHTML.slice(0, 120),
-      label: element.getAttribute('aria-label') ?? element.textContent?.trim().slice(0, 40) ?? '',
+      id: element.outerHTML.slice(0, 200),
+      label:
+        element.getAttribute('aria-label') ??
+        fieldLabel ??
+        element.textContent?.trim().slice(0, 40) ??
+        '',
       outlineStyle: style.outlineStyle,
       outlineWidth: Number.parseFloat(style.outlineWidth),
     }
+  })
+}
+
+/**
+ * Moves the browser's keyboard starting point to the very top of the page, so the next Tab goes to
+ * the first control, whatever was clicked or focused before. The browser remembers where focus last
+ * was even after it is lost, so this focuses a throwaway element at the top, which is then removed.
+ *
+ * @param page The page.
+ */
+export async function resetFocusToTop(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const probe = document.createElement('span')
+    probe.tabIndex = -1
+    document.body.prepend(probe)
+    probe.focus()
+    probe.remove()
   })
 }
 
@@ -69,6 +96,7 @@ export async function describeFocus(page: Page): Promise<TabStop> {
  * @param page The page, which must be loaded and showing its heading.
  */
 export async function expectCompleteTabWalk(page: Page): Promise<void> {
+  await resetFocusToTop(page)
   const expected = await countTabStops(page)
   expect(expected).toBeGreaterThan(0)
 

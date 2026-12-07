@@ -6,6 +6,7 @@
   import { describeRooms } from '../library/labels.ts'
   import DungeonMap from './DungeonMap.svelte'
   import RoomPanel from './RoomPanel.svelte'
+  import DungeonDetails from './DungeonDetails.svelte'
 
   let { session }: { session: EditorSession } = $props()
 
@@ -129,6 +130,7 @@
   </section>
 {/if}
 
+<DungeonDetails {session} {editor} />
 <div class="workspace">
   <div class="map-column">
     <h2>Map</h2>

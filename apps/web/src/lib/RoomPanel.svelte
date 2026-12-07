@@ -41,9 +41,9 @@
   </div>
 
   {#if editing}
-    <RoomEditor {session} {room} {view} />
+    <RoomEditor {session} {room} {view} tier={editor.dungeon.hostilityTier} />
   {:else}
-    <RoomReader {view} />
+    <RoomReader {view} tier={editor.dungeon.hostilityTier} />
   {/if}
 </section>
 

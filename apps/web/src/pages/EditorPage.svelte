@@ -21,8 +21,13 @@
   let result = $state<OpenResult>()
   let session = $state.raw<EditorSession>()
   let openCount = 0
+  let sessionVersion = $state(0)
 
   const dungeonId = $derived(route.dungeonId)
+  const liveTitle = $derived.by(() => {
+    void sessionVersion
+    return session === undefined ? undefined : dungeonLabel(session.state().dungeon)
+  })
   const heading = $derived(headingFor(result))
   const libraryHref = routeToHash({ name: 'library' })
 
@@ -37,7 +42,7 @@
     if (outcome === undefined) return 'Editor'
     switch (outcome.kind) {
       case 'ready':
-        return dungeonLabel(outcome.record.dungeon)
+        return liveTitle ?? dungeonLabel(outcome.record.dungeon)
       case 'trashed':
         return `${dungeonLabel(outcome.record.dungeon)} (in the trash)`
       case 'not-found':
@@ -132,6 +137,13 @@
       openCount += 1
       retireSession()
     }
+  })
+  $effect(() => {
+    const current = session
+    if (current === undefined) return
+    return current.subscribe(() => {
+      sessionVersion += 1
+    })
   })
 </script>
 

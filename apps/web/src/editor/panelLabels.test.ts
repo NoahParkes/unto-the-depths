@@ -1,21 +1,21 @@
 import { FEATURE_KINDS, PART_KINDS, type Part } from '@utd/core'
 import { describe, expect, it } from 'vitest'
-import {
-  EDITABLE_PART_KINDS,
-  FEATURE_KIND_LABELS,
-  PART_LABELS,
-  describePart,
-} from './panelLabels.ts'
+import { FEATURE_KIND_LABELS, PART_LABELS, describeCheck, describePart } from './panelLabels.ts'
 
 describe('labels', () => {
   it('cover every kind of feature and part', () => {
     for (const kind of FEATURE_KINDS) expect(FEATURE_KIND_LABELS[kind]).not.toBe('')
     for (const kind of PART_KINDS) expect(PART_LABELS[kind]).not.toBe('')
   })
+})
 
-  it('offer every kind of part except checks for adding', () => {
-    expect(EDITABLE_PART_KINDS).not.toContain('check')
-    expect(EDITABLE_PART_KINDS).toHaveLength(PART_KINDS.length - 1)
+describe('describeCheck', () => {
+  it('uses the check own target, or the default for the tier', () => {
+    expect(describeCheck({ ability: 'MIGHT', tags: [] }, 0)).toBe('MIGHT 10')
+    expect(describeCheck({ ability: 'MIGHT', tags: [] }, 3)).toBe('MIGHT 16')
+    expect(
+      describeCheck({ ability: 'AGILITY', skill: 'ACROBATICS', target: 14, tags: ['SLOW'] }, 0),
+    ).toBe('AGILITY | ACROBATICS 14 | SLOW')
   })
 })
 
@@ -33,20 +33,37 @@ describe('describePart', () => {
       ],
       [{ id: 'p', kind: 'item', name: 'Rope', text: '' }, 'Rope'],
     ]
-    for (const [part, text] of cases) expect(describePart(part)).toBe(text)
+    for (const [part, text] of cases) expect(describePart(part, 1)).toBe(text)
   })
 
-  it('names a check without describing it, and notes when a part has one attached', () => {
-    expect(describePart({ id: 'p', kind: 'check', check: { ability: 'MIGHT', tags: [] } })).toBe(
-      'Check',
+  it('writes a check part with the number it uses, and any description', () => {
+    expect(describePart({ id: 'p', kind: 'check', check: { ability: 'MIGHT', tags: [] } }, 1)).toBe(
+      'Check: MIGHT 12',
     )
     expect(
-      describePart({
-        id: 'p',
-        kind: 'disarm',
-        text: 'Pick the lock.',
-        check: { ability: 'AGILITY', tags: [] },
-      }),
-    ).toBe('Disarm: Pick the lock. (with a check)')
+      describePart(
+        {
+          id: 'p',
+          kind: 'check',
+          check: { ability: 'AGILITY', skill: 'ACROBATICS', target: 14, tags: ['SLOW'] },
+          text: 'Cross the planks.',
+        },
+        1,
+      ),
+    ).toBe('Check: AGILITY | ACROBATICS 14 | SLOW - Cross the planks.')
+  })
+
+  it('shows a check attached to a trigger, effect or disarm', () => {
+    expect(
+      describePart(
+        {
+          id: 'p',
+          kind: 'disarm',
+          text: 'Pick the lock.',
+          check: { ability: 'AGILITY', tags: ['SLOW'] },
+        },
+        0,
+      ),
+    ).toBe('Disarm: Pick the lock. (Check: AGILITY 10 | SLOW)')
   })
 })
