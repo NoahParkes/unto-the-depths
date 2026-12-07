@@ -1,12 +1,14 @@
 <script lang="ts">
   import { getRoomNumber } from '@utd/core'
-  import { commands } from '../app/services.ts'
   import type { EditorSession } from '../editor/editorSession.ts'
   import { saveStatusText } from '../editor/saveStatusText.ts'
   import { describeRooms } from '../library/labels.ts'
   import DungeonMap from './DungeonMap.svelte'
   import RoomPanel from './RoomPanel.svelte'
   import DungeonDetails from './DungeonDetails.svelte'
+  import { commands, notices } from '../app/services.ts'
+  import { describeError } from '../library/errors.ts'
+  import { routeToHash } from '../router/routes.ts'
 
   let { session }: { session: EditorSession } = $props()
 
@@ -68,6 +70,26 @@
       window.removeEventListener('pagehide', onPageHide)
     }
   })
+
+  /**
+   * Saves the dungeon as a file. The code that does this is loaded when it is first needed, so it
+   * costs nothing until someone exports.
+   *
+   * @param kind `bundle` for a .zip bundle, or `markdown` for a .md file.
+   */
+  async function exportAs(kind: 'bundle' | 'markdown'): Promise<void> {
+    try {
+      const actions = await import('../export/actions.ts')
+      const dungeon = session.state().dungeon
+      const name =
+        kind === 'bundle'
+          ? actions.exportDungeonBundle(dungeon)
+          : actions.exportDungeonMarkdown(dungeon)
+      notices.show({ kind: 'success', message: `Exported ${name}.`, timeoutMs: 8000 })
+    } catch (error) {
+      notices.show({ kind: 'error', message: `Could not export. ${describeError(error)}` })
+    }
+  }
 </script>
 
 <p>
@@ -102,6 +124,16 @@
     </button>
   </div>
   <p class="save">{saveStatusText(editor.save)}</p>
+</div>
+
+<div class="exports" role="group" aria-label="Export">
+  <button type="button" class="btn" onclick={() => void exportAs('bundle')}>
+    Export as bundle (.zip)
+  </button>
+  <button type="button" class="btn" onclick={() => void exportAs('markdown')}>
+    Export as Markdown (.md)
+  </button>
+  <a class="btn" href={routeToHash({ name: 'print', dungeonId: editor.dungeon.id })}>Print view</a>
 </div>
 
 {#if editor.save.kind === 'conflict'}
@@ -178,5 +210,16 @@
     .workspace {
       grid-template-columns: minmax(0, 1fr) minmax(22rem, 30rem);
     }
+  }
+
+  .exports {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-bottom: var(--space-4);
+  }
+
+  .exports a.btn {
+    text-decoration: none;
   }
 </style>

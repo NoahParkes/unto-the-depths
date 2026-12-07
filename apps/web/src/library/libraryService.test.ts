@@ -1,5 +1,6 @@
 import {
   createDungeon,
+  createEchoingCisternFixture,
   createLibraryStore,
   createMemoryBackend,
   createSequentialIdGenerator,
@@ -237,5 +238,51 @@ describe('createLibraryService', () => {
     unsubscribe()
     await service.refresh()
     expect(calls).toBe(1)
+  })
+})
+
+describe('adding dungeons from outside', () => {
+  it('adds a copy with new IDs and the same title', async () => {
+    const { store, service } = setup()
+    const example = createEchoingCisternFixture()
+
+    const id = await service.addDungeon(example, { keepIdIfFree: false, markAsCopy: false })
+
+    expect(id).toBeDefined()
+    expect(id).not.toBe(example.id)
+    const record = await store.load(id ?? '')
+    expect(record.dungeon.title).toBe('Echoing Cistern')
+    expect(record.dungeon.roomOrder).toHaveLength(12)
+    expect(record.dungeon.roomOrder).not.toContain('r1')
+    expect(service.state().active.map((summary) => summary.id)).toEqual([id])
+  })
+
+  it('keeps the ID of a restored dungeon when it is free, and copies it when it is taken', async () => {
+    const { service } = setup()
+    const example = createEchoingCisternFixture()
+    const restore = { keepIdIfFree: true, markAsCopy: true }
+
+    const first = await service.addDungeon(example, restore)
+    const second = await service.addDungeon(example, restore)
+
+    expect(first).toBe(example.id)
+    expect(second).not.toBe(example.id)
+    expect(
+      service
+        .state()
+        .active.map((summary) => summary.title)
+        .sort(),
+    ).toEqual(['Echoing Cistern', 'Echoing Cistern (copy)'])
+  })
+
+  it('reports a dungeon that cannot be added, and adds nothing', async () => {
+    const { service, shown } = setup()
+    const broken = { ...createEchoingCisternFixture(), roomOrder: [] }
+
+    const id = await service.addDungeon(broken, { keepIdIfFree: true, markAsCopy: true })
+
+    expect(id).toBeUndefined()
+    expect(shown.at(-1)?.kind).toBe('error')
+    expect(service.state().active).toEqual([])
   })
 })

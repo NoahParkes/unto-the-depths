@@ -43,3 +43,32 @@ export async function renameDungeon(page: Page, from: string, to: string): Promi
   await expect(page.getByRole('dialog', { name: 'Rename dungeon' })).toBeHidden()
   await expect(page.getByRole('link', { name: to, exact: true })).toBeVisible()
 }
+
+/**
+ * Copies the Echoing Cistern example into the library, which opens it in the editor.
+ *
+ * @param page The page.
+ * @returns The address of the copy's editor page.
+ */
+export async function copyEchoingCistern(page: Page): Promise<string> {
+  await page.goto('/#/templates')
+  await page.getByRole('button', { name: 'Copy to my library: Echoing Cistern' }).click()
+  await expect(page).toHaveURL(/#\/d\//)
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Echoing Cistern', exact: true }),
+  ).toBeFocused()
+  return page.url()
+}
+
+/**
+ * Goes to the library with the main navigation.
+ *
+ * @param page The page.
+ */
+export async function goToLibrary(page: Page): Promise<void> {
+  await page
+    .getByRole('navigation', { name: 'Main' })
+    .getByRole('link', { name: 'Library' })
+    .click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeFocused()
+}

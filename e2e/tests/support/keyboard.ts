@@ -96,6 +96,7 @@ export async function resetFocusToTop(page: Page): Promise<void> {
  * @param page The page, which must be loaded and showing its heading.
  */
 export async function expectCompleteTabWalk(page: Page): Promise<void> {
+  await page.waitForLoadState('networkidle')
   await resetFocusToTop(page)
   const expected = await countTabStops(page)
   expect(expected).toBeGreaterThan(0)

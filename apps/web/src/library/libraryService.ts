@@ -3,6 +3,7 @@ import {
   cloneWithNewIds,
   createDungeon,
   updateDungeon,
+  type Dungeon,
   type DungeonSummary,
   type Id,
   type IdGenerator,
@@ -60,6 +61,17 @@ export interface LibraryServiceOptions {
 }
 
 /**
+ * How to add a dungeon that came from outside the library.
+ *
+ * @argument keepIdIfFree Keep the dungeon's own ID when no dungeon has it yet, which is what a restore wants. When it is taken, or this is false, the dungeon is copied with new IDs throughout.
+ * @argument markAsCopy Add ` (copy)` to the title when the dungeon had to be copied with new IDs.
+ */
+export interface AddDungeonOptions {
+  readonly keepIdIfFree: boolean
+  readonly markAsCopy: boolean
+}
+
+/**
  * The actions of the library page. None of them throws: a failure is reported in a notice and the
  * lists are read again, so what is shown always matches what is stored.
  */
@@ -110,6 +122,16 @@ export interface LibraryService {
    * @returns The copy's ID, or undefined if it could not be made.
    */
   duplicate(id: Id): Promise<Id | undefined>
+
+  /**
+   * Adds a dungeon that came from outside, such as an example or a backup file. A dungeon that is
+   * not valid is refused, reported in a notice, and not added.
+   *
+   * @param dungeon The dungeon to add.
+   * @param options How to add it.
+   * @returns The new dungeon's ID, or undefined if it could not be added.
+   */
+  addDungeon(dungeon: Dungeon, options: AddDungeonOptions): Promise<Id | undefined>
 
   /**
    * Moves a dungeon to the trash, and offers to undo that.
@@ -311,6 +333,38 @@ export function createLibraryService(options: LibraryServiceOptions): LibrarySer
   }
 
   /**
+   * Adds a dungeon that came from outside.
+   *
+   * @param dungeon The dungeon to add.
+   * @param options How to add it.
+   * @returns The new dungeon's ID, or undefined if it could not be added.
+   */
+  async function addDungeon(dungeon: Dungeon, options: AddDungeonOptions): Promise<Id | undefined> {
+    const id = await attempt('Could not add the dungeon.', async () => {
+      if (options.keepIdIfFree) {
+        try {
+          await store.create(dungeon)
+          return dungeon.id
+        } catch (error) {
+          if (!(error instanceof StoreError && error.code === 'already-exists')) throw error
+        }
+      }
+      let copy = cloneWithNewIds(dungeon, newId)
+      if (options.markAsCopy) {
+        try {
+          copy = updateDungeon(copy, { title: copyTitle(dungeon.title) })
+        } catch (error) {
+          if (!(error instanceof RangeError)) throw error
+        }
+      }
+      await store.create(copy)
+      return copy.id
+    })
+    if (id !== undefined) await load()
+    return id
+  }
+
+  /**
    * Takes a dungeon out of the trash.
    *
    * @param id The dungeon's ID.
@@ -405,6 +459,7 @@ export function createLibraryService(options: LibraryServiceOptions): LibrarySer
     create: () => track(create()),
     rename: (id, title) => track(rename(id, title)),
     duplicate: (id) => track(duplicate(id)),
+    addDungeon: (dungeon, options) => track(addDungeon(dungeon, options)),
     trash: (id) => track(trash(id)),
     restore: (id) => track(restore(id)),
     removeForever: (id) => track(removeForever(id)),

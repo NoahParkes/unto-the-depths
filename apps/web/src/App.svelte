@@ -17,6 +17,7 @@
   import { pageTitle, type Route } from './router/routes.ts'
   import { SETTINGS_STORAGE_KEY } from './settings/constants.ts'
   import { resolveTheme } from './settings/settings.ts'
+  import PrintPage from './pages/PrintPage.svelte'
 
   const contrastQuery = window.matchMedia('(prefers-contrast: more)')
   let prefersMoreContrast = $state(contrastQuery.matches)
@@ -108,6 +109,8 @@
     <DesignPage />
   {:else if route.name === 'editor'}
     <EditorPage {route} />
+  {:else if route.name === 'print'}
+    <PrintPage {route} />
   {:else}
     <NotFoundPage path={route.path} />
   {/if}
@@ -125,5 +128,12 @@
 
   main:focus-visible {
     outline: none;
+  }
+
+  @media print {
+    main {
+      padding: 0;
+      max-width: none;
+    }
   }
 </style>

@@ -1,12 +1,13 @@
 <script lang="ts">
   import type { DungeonSummary } from '@utd/core'
   import { onMount, tick } from 'svelte'
-  import { library, router } from '../app/services.ts'
+  import { library, libraryStore, notices, router } from '../app/services.ts'
   import { libraryState } from '../app/state.svelte.ts'
   import ModalDialog from '../lib/ModalDialog.svelte'
   import PageHeading from '../lib/PageHeading.svelte'
   import { describeRooms, dungeonLabel, formatTimestamp } from '../library/labels.ts'
   import { routeToHash } from '../router/routes.ts'
+  import { describeError } from '../library/errors.ts'
 
   let renameTarget = $state<DungeonSummary>()
   let renameTitle = $state('')
@@ -88,6 +89,73 @@
     await tick()
     trashSummary?.focus()
   }
+
+  let fileInput = $state<HTMLInputElement>()
+
+  /**
+   * Saves every dungeon in use as one backup file.
+   */
+  async function backUp(): Promise<void> {
+    if (current.active.length === 0) {
+      notices.show({ kind: 'info', message: 'There are no dungeons to back up.', timeoutMs: 8000 })
+      return
+    }
+    try {
+      const records = await Promise.all(
+        current.active.map((summary) => libraryStore.load(summary.id)),
+      )
+      const actions = await import('../export/actions.ts')
+      const name = actions.backUpLibrary(records.map((record) => record.dungeon))
+      notices.show({
+        kind: 'success',
+        message: `Saved a backup of ${describeCount(records.length)} as ${name}.`,
+        timeoutMs: 8000,
+      })
+    } catch (error) {
+      notices.show({ kind: 'error', message: `Could not make a backup. ${describeError(error)}` })
+    }
+  }
+
+  /**
+   * Describes a number of dungeons in words.
+   *
+   * @param count How many.
+   * @returns Text such as `1 dungeon` or `3 dungeons`.
+   */
+  function describeCount(count: number): string {
+    return count === 1 ? '1 dungeon' : `${count} dungeons`
+  }
+
+  /**
+   * Restores dungeons from the file the person chose. A dungeon whose ID is already in the library
+   * is added as a copy, so nothing is overwritten.
+   *
+   * @param event The change event of the file input.
+   */
+  async function restore(event: Event & { currentTarget: HTMLInputElement }): Promise<void> {
+    const input = event.currentTarget
+    const file = input.files?.[0]
+    input.value = ''
+    if (file === undefined) return
+    try {
+      const actions = await import('../export/actions.ts')
+      const outcome = await actions.restoreFromFile(
+        new Uint8Array(await file.arrayBuffer()),
+        (dungeon) =>
+          library
+            .addDungeon(dungeon, { keepIdIfFree: true, markAsCopy: true })
+            .then((id) => id !== undefined),
+      )
+      await library.refresh()
+      notices.show({
+        kind: outcome.kind,
+        message: outcome.message,
+        timeoutMs: outcome.kind === 'error' ? undefined : 10_000,
+      })
+    } catch (error) {
+      notices.show({ kind: 'error', message: `Could not restore. ${describeError(error)}` })
+    }
+  }
 </script>
 
 <PageHeading>Library</PageHeading>
@@ -107,6 +175,17 @@
     <button type="button" class="btn btn-primary" onclick={() => void createAndOpen()}>
       New dungeon
     </button>
+    <button type="button" class="btn" onclick={() => void backUp()}>Back up all dungeons</button>
+    <button type="button" class="btn" onclick={() => fileInput?.click()}>
+      Restore from a backup file
+    </button>
+    <input
+      bind:this={fileInput}
+      type="file"
+      accept=".zip,application/zip"
+      hidden
+      onchange={(event) => void restore(event)}
+    />
   </div>
 
   <h2 id="dungeons-heading" tabindex="-1" bind:this={dungeonsHeading}>Your dungeons</h2>
@@ -309,5 +388,12 @@
     border-radius: var(--radius);
     padding: 0 var(--space-3);
     font: inherit;
+  }
+
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+    margin-block: var(--space-4);
   }
 </style>

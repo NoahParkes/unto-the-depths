@@ -12,6 +12,7 @@ export const APP_NAME = 'Unto the Depths'
  * - `design`: a development preview of the design tokens and shell parts.
  * - `editor`: one dungeon, and optionally one of its rooms. The room is undefined when no room is chosen.
  * - `not-found`: an address that is not a page. `path` is the address without its leading and trailing slashes.
+ * - `print`: a dungeon laid out for printing or saving as a PDF.
  */
 export type Route =
   | { readonly name: 'library' }
@@ -19,6 +20,7 @@ export type Route =
   | { readonly name: 'settings' }
   | { readonly name: 'design' }
   | { readonly name: 'editor'; readonly dungeonId: string; readonly roomId: string | undefined }
+  | { readonly name: 'print'; readonly dungeonId: string }
   | { readonly name: 'not-found'; readonly path: string }
 
 /**
@@ -44,6 +46,7 @@ const ROUTE_TITLES: Readonly<Record<RouteName, string>> = {
   settings: 'Settings',
   design: 'Design preview',
   editor: 'Editor',
+  print: 'Print view',
   'not-found': 'Page not found',
 }
 
@@ -82,6 +85,7 @@ export function parseHash(hash: string): Route {
     const dungeonId = decodeSegment(second)
     if (dungeonId !== undefined) {
       if (segments.length === 2) return { name: 'editor', dungeonId, roomId: undefined }
+      if (segments.length === 3 && third === 'print') return { name: 'print', dungeonId }
       if (segments.length === 4 && third === 'r' && fourth !== undefined) {
         const roomId = decodeSegment(fourth)
         if (roomId !== undefined) return { name: 'editor', dungeonId, roomId }
@@ -111,6 +115,8 @@ export function routeToHash(route: Route): string {
       const base = `#/d/${encodeURIComponent(route.dungeonId)}`
       return route.roomId === undefined ? base : `${base}/r/${encodeURIComponent(route.roomId)}`
     }
+    case 'print':
+      return `#/d/${encodeURIComponent(route.dungeonId)}/print`
     case 'not-found':
       return `#/${route.path}`
   }

@@ -107,4 +107,10 @@
     font: inherit;
     cursor: pointer;
   }
+
+  @media print {
+    .notices {
+      display: none;
+    }
+  }
 </style>

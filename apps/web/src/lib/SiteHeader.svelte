@@ -66,4 +66,10 @@
     font-weight: bold;
     border-bottom: 0.25rem solid var(--color-accent-text);
   }
+
+  @media print {
+    header {
+      display: none;
+    }
+  }
 </style>
